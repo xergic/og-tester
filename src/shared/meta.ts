@@ -12,7 +12,9 @@ export function absoluteUrl(url: string, base: string): string | undefined {
 export function meta(p: Preview, ...keys: string[]): string | undefined {
   for (const key of keys) {
     const value =
-      key === 'title' ? p.page.title : p.page.tags.find((t) => t.key === key && t.value.trim())?.value
+      key === 'title'
+        ? p.page.title
+        : p.page.tags.find((t) => t.key === key && t.value.trim())?.value
     if (value?.trim()) return value.trim()
   }
   return undefined

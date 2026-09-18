@@ -1,5 +1,24 @@
 export type Theme = 'light' | 'dark'
 
+export const PLATFORM_IDS = [
+  'facebook',
+  'messenger',
+  'x',
+  'threads',
+  'linkedin',
+  'pinterest',
+  'bluesky',
+  'mastodon',
+  'slack',
+  'discord',
+  'whatsapp',
+  'imessage',
+  'telegram',
+  'google',
+] as const
+
+export type PlatformId = (typeof PLATFORM_IDS)[number]
+
 /** Key is lowercased `property` or `name` (e.g. `og:title`, `twitter:card`, `description`). Document order, duplicates kept. */
 export interface MetaTag {
   key: string
@@ -42,7 +61,7 @@ export interface Warning {
   code: string
   message: string
   /** Platform ids affected, omitted when it applies to all. */
-  platforms?: string[]
+  platforms?: PlatformId[]
 }
 
 /** Response of `GET /api/preview?url=`. */
@@ -64,7 +83,7 @@ export interface CardImage {
 }
 
 export interface Platform {
-  id: string
+  id: PlatformId
   name: string
   /** Frame width in CSS px, matching the real feed or chat column. */
   width: number
