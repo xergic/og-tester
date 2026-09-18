@@ -15,3 +15,9 @@ Local page that previews how a URL (mainly localhost) looks when shared on socia
 - `src/client/platforms/<id>.ts` + `<id>.css`, one module per service. CSS scoped by `.pf-<id>`, themed via `data-theme` on the frame.
 - `docs/platform-specs.md` holds researched sizes, colors, and fallback rules per service.
 - `tests/fixtures/*.html` are served at `/fixtures/*` for manual checks.
+- Shared client helpers: `icons.ts` (all SVG icons, wrapped with `raw()`), `author.ts` (placeholder author), `text.ts` (`truncate`). Broken `<img>` are hidden by one delegated listener in `main.ts`, do not add inline `onerror`.
+
+## Visual checks
+- `?url=`, `?theme=light|dark`, `?platforms=a,b` query params exist for headless screenshots.
+- `scripts/screenshot.sh <port> <fixture.html> <theme> <ids> <out.png> [w] [h]` uses headless Chrome. Run a server on a spare port first (`PORT=4401 bun server.ts &`).
+- LinkedIn shows the compact card for organic posts. X large cards show only the image with a domain pill.
