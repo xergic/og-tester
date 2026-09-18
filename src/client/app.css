@@ -646,7 +646,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.tag-table__value:has(.tag-table__thumb) .tag-table__text {
+.tag-table__value--image .tag-table__text {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
