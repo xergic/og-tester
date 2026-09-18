@@ -1,5 +1,14 @@
 import type { CardImage, Preview } from './types'
 
+/** Meta keys whose value is an image URL, in crawler preference order. */
+export const IMAGE_TAG_KEYS = [
+  'og:image',
+  'og:image:secure_url',
+  'og:image:url',
+  'twitter:image',
+  'twitter:image:src',
+] as const
+
 export function absoluteUrl(url: string, base: string): string | undefined {
   try {
     return new URL(url, base).href
