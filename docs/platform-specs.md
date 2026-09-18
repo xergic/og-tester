@@ -51,7 +51,7 @@
 
 **Layout variants:**
 - `summary`: ~120×120 thumbnail left of title/description (small).
-- `summary_large_image`: full-width image above title (large).
+- `summary_large_image`: full-width image with only a small domain pill overlaid bottom-left. No title or description is shown (verified, Polypane and zelolab measurements, 2025).
 
 **Image spec:** 
 - Large-image: 1200×600 (2:1) or 1200×675 (16:9), min 300×157. 
@@ -88,9 +88,30 @@
 
 ## Facebook Messenger
 
-**Status:** TODO research
+**Meta tags & fallback:** Meta crawler, same as Facebook: `og:title` → `<title>`; `og:description` → meta description; `og:image` (+ `og:image:url`/`og:image:secure_url`). No Twitter Card fallback (matches Facebook's own crawler behavior). (estimated, by analogy with Facebook)
 
-Reasonable assumptions: Meta crawler (same as Facebook); same OG tags read; preview shown in chat bubble with thumbnail + domain + title; image aspect handling similar to Facebook chat preview (1.91:1 crop or small thumbnail for small images).
+**Layout (iOS chat):** Link message renders as two parts: the raw URL in the sender's colored text bubble, followed by a separate neutral (not bubble-colored) attachment card underneath — image on top (rounded corners, ~1.91:1 crop) then a body with domain (small, uppercase gray), bold title (2-line clamp), and description (2-line clamp) below it. Small/undersized images fall back to a smaller card image; no image (or failed fetch) falls back to a text-only card (domain + title, no image block). (estimated, from current app screenshots/community write-ups — no official Meta spec found)
+
+**App icon & bubble color (2025 rebrand, verified):** Messenger's app icon reverted from the 2018–2024 purple/blue gradient "bubble" back to a solid blue mark in 2025 ("return to roots"). This lines up with the outgoing bubble also reading as solid blue rather than a gradient in current builds, so the outgoing bubble here uses solid `#0084FF` (Messenger's documented brand blue) rather than a gradient. Per-chat custom bubble colors/themes exist (user-configurable, solid or gradient) but the default is blue. (verified: brand hex `#0084FF` widely documented; icon reverted to blue in 2025)
+
+**Card styling:**
+- Background: light gray `#F0F0F0` card on white feed background; dark mode chat background is pure black `#000000` (per Meta's documented Messenger dark mode), card `#1C1C1E`. (estimated for the card grays, verified for pure-black dark background)
+- Border: 1px `#E4E6EB` (light) / `#2C2C2E` (dark), border-radius ~16px. (estimated)
+- Font: system stack, `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif` (Messenger iOS uses the system font, not a custom typeface). (estimated)
+
+**Colors, light/dark:**
+| Element        | Light     | Dark      |
+|----------------|-----------|-----------|
+| Chat bg        | #FFFFFF   | #000000   |
+| Outgoing bubble| #0084FF   | #0084FF   |
+| Incoming bubble| #F0F0F0   | #303030   |
+| Card bg        | #F0F0F0   | #1C1C1E   |
+| Text primary   | #050505   | #E4E6EB   |
+| Text secondary | #65676B   | #B0B3B8   |
+
+**Quirks:** Unlike WhatsApp/iMessage, the link preview card is not tinted with the bubble color — it renders as a neutral gray/white attachment regardless of chat theme. A small circular avatar ("seen" indicator) appears under the last read message instead of checkmarks. (estimated)
+
+**Source:** [Messenger brand color #0084FF (Design Pieces)](https://www.designpieces.com/palette/messenger-color-palette-hex-and-rgb/), [Messenger icon reverts to blue in 2025 (ComingSoon.net)](https://www.comingsoon.net/guides/news/1929572-why-is-facebook-messenger-icon-blue-2025), [Messenger logo evolution 2018–2025 (SologoAI)](https://www.sologo.ai/blog/back-to-blue-the-evolution-of-facebook-messenger-logo/), [Messenger chat bubble/theme customization (nandbox)](https://nandbox.com/a-guide-to-customizing-your-messenger-with-bubble-theme/)
 
 ---
 
@@ -188,80 +209,92 @@ Reasonable assumptions: Meta crawler (same as Facebook); same OG tags read; prev
 
 **Meta tags & scraping:** AT-Proto embed record (`app.bsky.embed.external`: `uri`, `title`, `description`, `thumb`). App scrapes from target page's OG/Twitter tags **server-side**; not client meta-tag parsing. Record is immutable after post creation. (verified)
 
-**Layout:** 
-- Outer `View` with 1px solid border, border-radius rounded_md, overflow hidden, full width.
-- If thumb present: `Image` with aspect-ratio **1200/630 (≈1.905:1)**. (verified)
-- Divider below image; padding pt_sm (~8px) / px_md (~12–16px).
+**Layout (verified against `src/components/Post/Embed/ExternalEmbed/index.tsx`):**
+- Outer link `View`: 1px solid border (`border_contrast_low`, unhovered), `rounded_md` = **12px**, overflow hidden, full width.
+- If thumb present: `Image` with `aspect_card` = `CARD_ASPECT_RATIO` = **1200/630 (≈1.905:1)**, `object-fit: cover`.
+- Content wrapper: `pt_sm` (8px) top padding; gets a `border_t` divider line (same `border_contrast_low` color) **only when there's a thumb/media**, sitting directly under the image.
+- Title/description block: `px_md` (12px) sides, `pb_xs` (4px) bottom, 3px gap between title and description.
+- A second, always-present `<Divider/>` (1px, `border_contrast_low`) sits between the description and the domain row.
+- Domain row: `px_md` sides, `paddingTop: 6px`, `pb_sm` (8px) bottom; globe icon (`xs`) + domain text, `gap_2xs`.
 
-**Display, top-to-bottom:**
-- Title: `numberOfLines=3`, `text_md` (font-size from `@bsky.app/alf` scale), `font_semi_bold` (600), `leading_snug` (1.3 line-height).
-- Description: `text_sm`, `numberOfLines` 2 (with thumb) or 4 (no thumb), `leading_snug`.
-- Domain: small globe icon + domain (`text_xs`), single line, separated by divider (6px top padding). (verified)
+**Display, top-to-bottom:** image → divider (if image) → title → description → divider → globe + domain.
+- Title: `numberOfLines=3`, `text_md` = **15px**, `font_semi_bold` (600), `leading_snug` (line-height × 1.3), default text color (no contrast atom → full-contrast: `#000000` light / `#FFFFFF` dark).
+- Description: `text_sm` = **13.1px**, `numberOfLines` 2 (with thumb) or 4 (no thumb), `leading_snug`, same default text color as title.
+- Domain: `text_xs` = **11.3px**, single line, `text_contrast_medium` color (unhovered state — this is the color actually rendered in a static screenshot, since nothing is hovered).
+- Globe icon: `text_contrast_low` color (unhovered).
 
-**Font sizes (verified via `@bsky.app/alf` tokens):**
-- Scale: _2xs 9.4px → _5xl 37.5px.
-- Weights: normal 400, medium 500, semibold 600, bold 700.
+**Font sizes (verified, `@bsky.app/alf@0.1.15` `dist/tokens.js`):**
+- Scale: `_2xs` 9.4, `xs` 11.3, `sm` 13.1, `md` 15, `lg` 16.9, `xl` 18.8, `_2xl` 20.6, `_3xl` 24.3, `_4xl` 30, `_5xl` 37.5.
+- Weights: normal 400, medium 500, semiBold 600, bold 700.
 - Line-heights: tight 1.15, snug 1.3, relaxed 1.5.
+- Border radius scale: `_2xs` 2, `xs` 4, `sm` 8, `md` **12**, `lg` 16, `xl` 20, `full` 999 (previous doc guessed `rounded_md` — it's 12px, not 8px).
 
-**Colors, light/dark (verified):**
-| Element       | Light                | Dark (inverted)     |
-|---------------|----------------------|---------------------|
-| Card bg       | #FFFFFF (contrast_0) | #000000 (contrast_1000) |
-| Border low    | #DCE2EA (contrast_100) | ~#111822 (contrast_975) |
-| Border high   | #C0CAD8 (contrast_200) | ~#2C3A4E              |
-| Text medium   | #405168 (contrast_700) | ~#ADADAD              |
-| Text high     | #232E3E (contrast_900) | ~#E4E6EB              |
-| Primary link  | #006AFF              | #006AFF (same)        |
+**Colors, light/dark (verified — pulled the actual palette and theme-derivation code, `dist/palette.js` + `dist/themes.js`):**
 
-Dim theme: bg #151D28 (contrast_1000), borders #1C2736/#2C3A4E, primary #0F73FF. (estimated from inversion logic)
+Light theme uses `DEFAULT_PALETTE` as-is. Dark theme uses `invertPalette(DEFAULT_PALETTE)`, which remaps `contrast_N → contrast_(1000-N)`. Atoms used by the card: `bg = contrast_0`, `text = contrast_1000`, `text_contrast_low = contrast_400`, `text_contrast_medium = contrast_700`, `border_contrast_low = contrast_100`.
+
+| Element                 | Light      | Dark (inverted)  |
+|--------------------------|------------|------------------|
+| Card / page bg           | #FFFFFF    | #000000          |
+| Title/description text   | #000000    | #FFFFFF          |
+| Domain text (`text_contrast_medium`) | #405168 | #A5B2C5 (previous doc guessed `~#ADADAD` — fixed) |
+| Globe icon (`text_contrast_low`)     | #8798B0 | #526580 (previous doc guessed `~#111822`/`#2C3A4E` for borders — fixed below) |
+| Border / divider (`border_contrast_low`) | #DCE2EA | #232E3E (previous doc guessed `~#111822 (contrast_975)` — that was the wrong inverted index; correct is `contrast_100` inverted → `contrast_900` of the source palette → `#232E3E`) |
+| Primary link             | #006AFF (primary_500) | #4291FF (primary_600, itself inverted from primary_400 — **not** "same" as previously guessed) |
+
+Dim theme (not implemented, out of scope): derived from `invertPalette(DEFAULT_SUBDUED_PALETTE)`, bg `#151D28` (`contrast_1000` of subdued palette), confirmed from source, not just inference.
+
+**Post chrome (verified from `src/view/com/post/Post.tsx`):** Avatar **42px** circle (`PreviewableUserAvatar size={42}`); post text `text_md` = 15px; action row reply/repost/like/more.
 
 **Quirk:** Link card entirely determined by Bluesky's backend-scraped embed (immutable after post); GIF/player URLs (Tenor, Giphy, Spotify, YouTube) use separate `ExternalPlayer`/`GifEmbed` component. (verified)
 
-**Source:** [bluesky-social/social-app ExternalEmbed](https://github.com/bluesky-social/social-app/blob/main/src/components/Post/Embed/ExternalEmbed/index.tsx), [lib/constants.ts](https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts)
+**Source:** [bluesky-social/social-app ExternalEmbed](https://github.com/bluesky-social/social-app/blob/main/src/components/Post/Embed/ExternalEmbed/index.tsx), [lib/constants.ts](https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts), [alf/themes.ts](https://github.com/bluesky-social/social-app/blob/main/src/alf/themes.ts), [@bsky.app/alf tokens.js on unpkg](https://unpkg.com/@bsky.app/alf@0.1.15/dist/tokens.js), [@bsky.app/alf palette.js on unpkg](https://unpkg.com/@bsky.app/alf@0.1.15/dist/palette.js), [@bsky.app/alf themes.js on unpkg](https://unpkg.com/@bsky.app/alf@0.1.15/dist/themes.js), [view/com/post/Post.tsx](https://github.com/bluesky-social/social-app/blob/main/src/view/com/post/Post.tsx)
 
 ---
 
 ## Mastodon
 
-**Meta tags & scraping:** `preview_card.rb` model scrapes OG/Twitter tags **server-side** at post time (cached); reads `og:title`/`twitter:title`, `og:description`, `og:image`. (verified)
+**Meta tags & scraping:** Server-side scraper builds a `PreviewCard` at post time (cached, immutable); reads `og:title`/`twitter:title`, `og:description`, `og:image`, falls back to hostname when no site/provider name is available. (verified)
 
-**Layout variants:**
-- Default: small ~120×120 thumbnail (1:1, flex 0 0 auto width 120px, aspect-ratio 1) left of content (flex 1).
-- `.expanded`: full-width image (flex-column, auto aspect-ratio), image-heavy cards.
-- `.bottomless`: rounded only on top corners; normal: 8px all.
+**Layout variants — the `.expanded` rule is purely orientation-based, not a size threshold** (verified straight from the card component, `app/javascript/mastodon/features/status/components/card.tsx`):
+```
+const hasImage = (card.image?.length ?? 0) > 0
+const largeImage = (hasImage && card.width > card.height) || interactive
+```
+- Any image wider than it is tall (even a small one, e.g. 400×210) renders `.expanded`: full-width image, top corners only rounded, `aspect-ratio: auto` (the image's own natural ratio, not a fixed crop).
+- Square or portrait images (width ≤ height) render the default 120×120 left thumbnail, `aspect-ratio: 1`, `object-fit: cover` (crops portrait images).
+- No image, or the image fetch failed server-side: the 120px box is kept but shows a centered file/description icon (`DescriptionIcon`) instead of a photo — the layout never collapses to a textual-only row.
+- Title is 1-line ellipsis normally, 2-line clamp (`-webkit-line-clamp: 2`) only in `.expanded`.
+- **Description is always single-line, `white-space: nowrap` + ellipsis — never multi-line, even when `.expanded`.** (Previous doc entry implied a normal wrapping description; the real CSS truncates it hard to one line in both layouts.)
+- Real component also supports an "author byline" (`By {name}`) that replaces the description when the linked page has a known author account; skipped here as out of scope (no author-account concept in this OG tester).
 
-**Display:**
-- `.status-card`: font-size 14px, color var(--color-text-secondary), margin-top 14px.
-- `.status-card__image`: width 120px, aspect-ratio 1, radius 8px on left corners.
-- `.status-card__title`: font-weight 700, font-size **19px**, line-height 24px, color var(--color-text-primary), ellipsis/2-line clamp when `.expanded`.
-- `.status-card__host`/`__author`: 14px, ellipsis.
-- `.status-card__description`: 14px, margin-top 8px. (verified)
+**Display (content column, top to bottom):** host/domain (14px, 8px bottom margin) → title (bold 19px/24px) → description (14px, single line).
 
 **Card styling:**
-- Border: 1px solid var(--color-border-primary).
-- Border-radius: 8px.
+- Border: 1px solid `var(--color-border-primary)`.
+- Border-radius: 8px, only on the corners touching the image (start corners for default, both top corners for `.expanded`).
 - Padding: 15px (`.status-card__content`).
 
-**Colors, light/dark (verified, hex):**
+**Colors, light/dark (re-verified against the actual palette primitives, `tokens/theme/_base.scss`, which the previous doc pass had already gotten right):**
 | Element           | Light      | Dark       |
 |-------------------|------------|------------|
-| text-primary      | #181820    | #EEEDF3    |
-| text-secondary    | #535374    | #B2B1C8    |
-| bg-primary        | #FFFFFF    | #181820    |
-| bg-secondary      | #F6F6F9    | #21212C    |
-| border-primary    | #D7D6E1    | #3A3A50    |
-| brand-indigo      | #5638CC    | #A5ABFD    |
+| text-primary      | #181820 (`grey-950`) | #EEEDF3 (`grey-100`) |
+| text-secondary    | #535374 (`grey-600`) | #B2B1C8 (`grey-300`) |
+| bg-primary        | #FFFFFF    | #181820 (`grey-950`) |
+| bg-secondary      | #F6F6F9 (`grey-50`) | #21212C (`grey-900`) |
+| border-primary    | #D7D6E1 (`grey-200`) | #3A3A50 (`grey-800`) |
+| brand-indigo      | #5638CC (`indigo-700`) | #A5ABFD (`indigo-300`) |
 
 **Type tokens (verified):** Font sizes 11–26px, line-heights tight 1.3 / normal 1.4 / relaxed 1.6. (verified)
 
-**Post chrome:** Avatar size ~46×48px (context-dependent, estimated for timeline); flex row action bar gap 18px, margin-top 16px. (estimated)
+**Post chrome (verified — this is the newer CSS-module status component, `components/status/header.tsx` + `styles.module.scss`, which superseded the legacy `.status__avatar-wrapper` markup the previous doc pass was estimating from):** Avatar is `--avatar-size: 40px` in the normal timeline variant (32px in the `.variantThread` compact mode) — **not** ~46–48px as previously estimated. Header is a 2-line block next to the avatar: line 1 is display name (bold) + "•" + relative timestamp (both `type-body`/gray), line 2 is `@handle@instance` (`type-meta`, gray). Action bar order, from `action_bar.jsx`: reply, boost (reblog), favourite, bookmark, more — flex row, gap 18px, margin-top 16px.
 
 **Quirks:**
-- `.expanded` card mode used automatically for large "photo-style" OG images (full-width Instagram-style).
+- `.expanded` triggers on image orientation (`width > height`), not on pixel size — confirmed from source, corrects the previous doc's "large photo-style images" framing which implied a size threshold.
 - Sensitive-card blur toggle exists.
 - URL fragments stripped from card links. (verified)
 
-**Source:** [mastodon/mastodon components.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/components.scss), [tokens/theme/_light.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/tokens/theme/_light.scss), [tokens/theme/_dark.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/tokens/theme/_dark.scss), [tokens/_type.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/tokens/_type.scss)
+**Source:** [mastodon/mastodon components.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/components.scss), [tokens/theme/_base.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/tokens/theme/_base.scss), [tokens/_shape.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/styles/mastodon/tokens/_shape.scss), [features/status/components/card.tsx](https://github.com/mastodon/mastodon/blob/main/app/javascript/mastodon/features/status/components/card.tsx), [components/status/header.tsx](https://github.com/mastodon/mastodon/blob/main/app/javascript/mastodon/components/status/header.tsx), [components/status/styles.module.scss](https://github.com/mastodon/mastodon/blob/main/app/javascript/mastodon/components/status/styles.module.scss), [features/status/components/action_bar.jsx](https://github.com/mastodon/mastodon/blob/main/app/javascript/mastodon/features/status/components/action_bar.jsx)
 
 ---
 
