@@ -4,7 +4,7 @@ Local page that previews how a URL (mainly localhost) looks when shared on socia
 
 ## Stack
 - Bun only. `Bun.serve` with HTML imports, no Vite, no framework. Vanilla TS client.
-- Runtime dep: `image-size`. Lint/format: Biome. Tests: `bun test`.
+- Runtime deps: `image-size`, `entities`. Lint/format: Biome. Tests: `bun test`.
 
 ## Commands
 - `bun run dev` (http://127.0.0.1:4321), `bun test`, `bun run typecheck`, `bun run lint`, `bun run format`.
