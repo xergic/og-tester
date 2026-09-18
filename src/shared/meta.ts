@@ -35,6 +35,18 @@ export function host(p: Preview): string {
   return new URL(p.page.finalUrl).host.replace(/^www\./, '')
 }
 
+/** Host from `og:url` when present, else the final URL's host (both without `www.`). */
+export function displayHost(p: Preview): string {
+  const value = meta(p, 'og:url')
+  if (!value) return host(p)
+  const absolute = absoluteUrl(value, p.page.finalUrl)
+  try {
+    return new URL(absolute ?? value).host.replace(/^www\./, '')
+  } catch {
+    return host(p)
+  }
+}
+
 export function favicon(p: Preview): string {
   const link =
     p.page.links.find((l) => l.rel === 'icon' || l.rel === 'shortcut icon') ??

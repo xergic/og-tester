@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>OG Tester</title>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="app-header">
+        <h1 class="app-title">OG Tester</h1>
+        <form id="url-form" class="url-form">
+          <input
+            id="url-input"
+            type="url"
+            name="url"
+            placeholder="http://localhost:3000/"
+            autofocus
+            list="recent-urls"
+          />
+          <datalist id="recent-urls"></datalist>
+          <button type="submit" id="fetch-button">Fetch</button>
+        </form>
+        <fieldset class="theme-control">
+          <legend class="sr-only">Theme</legend>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="light" />
+            <span>Light</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="dark" />
+            <span>Dark</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="system" />
+            <span>System</span>
+          </label>
+        </fieldset>
+      </header>
+      <div class="layout">
+        <aside id="panel" class="panel"></aside>
+        <main id="frames" class="frames"></main>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
