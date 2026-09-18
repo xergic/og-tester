@@ -1,4 +1,4 @@
-import type { Platform } from '../../shared/types'
+import type { Platform, PlatformId } from '../../shared/types'
 import { bluesky } from './bluesky'
 import { discord } from './discord'
 import { facebook } from './facebook'
@@ -29,4 +29,24 @@ export const platforms: Platform[] = [
   imessage,
   telegram,
   google,
+]
+
+export interface PlatformGroup {
+  label: string
+  ids: PlatformId[]
+}
+
+export const groups: PlatformGroup[] = [
+  {
+    label: 'Social feeds',
+    ids: ['facebook', 'x', 'threads', 'linkedin', 'pinterest', 'bluesky', 'mastodon'],
+  },
+  {
+    label: 'Messaging',
+    ids: ['messenger', 'slack', 'discord', 'whatsapp', 'imessage', 'telegram'],
+  },
+  {
+    label: 'Search',
+    ids: ['google'],
+  },
 ]
