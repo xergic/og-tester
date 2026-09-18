@@ -309,8 +309,8 @@ function setPreference(next: ThemePreference): void {
 
 const params = new URLSearchParams(location.search)
 const themeParam = params.get('theme')
-const onlyPlatforms = params.get('platforms')?.split(',')
-const visiblePlatforms = onlyPlatforms
+const onlyPlatforms = params.get('platforms')?.split(',').filter(Boolean)
+const visiblePlatforms = onlyPlatforms?.length
   ? platforms.filter((pf) => onlyPlatforms.includes(pf.id))
   : platforms
 const media = window.matchMedia('(prefers-color-scheme: dark)')
