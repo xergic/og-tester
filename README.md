@@ -1,38 +1,72 @@
 # OG Tester
 
-Preview how a URL looks when shared on Facebook, Messenger, X, Threads, LinkedIn, Pinterest, Bluesky, Mastodon, Slack, Discord, WhatsApp, iMessage, Telegram, and Google search. Works with `localhost` pages.
+See how a link looks when shared on social and chat apps, before you ship it. Works with `localhost`.
 
-The server fetches the page like a social crawler (no JavaScript), so client-side meta tags will not show up, just like on the real platforms.
+![OG Tester showing Facebook and X previews](docs/screenshot.png)
 
-## Run
+Official debuggers such as the Facebook Sharing Debugger or LinkedIn Post Inspector cannot reach your local dev server. OG Tester runs on your machine, fetches the page like a social crawler, and renders a close replica of the post on 14 services, in light and dark mode.
+
+## Features
+
+- **14 previews:** Facebook, Messenger, X, Threads, LinkedIn, Pinterest, Bluesky, Mastodon, Slack, Discord, WhatsApp, iMessage, Telegram, and Google search.
+- **Real crawler behavior:** no JavaScript runs, so tags added on the client are missing here too, just like on the real platforms.
+- **Per-platform rules:** each card uses that platform's tag fallbacks and picks a large, small, or text-only layout from the real image size.
+- **Warnings:** missing tags, relative or `http` image URLs, small or heavy images, crop ratio, long titles, `og:url` mismatch, and more. Each warning names the platforms it affects.
+- **Image checks:** real dimensions, type, and file size of every `og:image` and `twitter:image`.
+- **Tag table:** all tags grouped by type. Click a value to copy it.
+- **Light, dark, and system theme** for the app and every card.
+
+## Quick start
+
+Requirements: [Bun](https://bun.sh) 1.4 or newer.
 
 ```bash
+git clone https://github.com/xergic/og-tester.git
+cd og-tester
 bun install
 bun run dev
 ```
 
 Open http://127.0.0.1:4321 and paste a URL, for example `http://localhost:3000/`.
 
-## Features
+The server listens on `127.0.0.1` only. Set `PORT` to change the port.
 
-- Light, dark, and system theme for every card.
-- Warnings like the official debuggers: missing tags, relative image URLs, small or heavy images, long titles.
-- Image checks: real size, type, and file size.
-- Recent URLs are kept in the browser.
+### URL parameters
 
-## URL parameters
+| Parameter | Effect |
+|---|---|
+| `?url=<page>` | Fetch this page on load |
+| `?theme=light\|dark` | Override the theme without saving it |
+| `?platforms=x,facebook` | Show only these cards |
 
-- `?url=<page>` fetches on load.
-- `?theme=light|dark` overrides the theme without saving it.
-- `?platforms=x,facebook` shows only these cards.
+## How accurate are the previews?
+
+Close, not perfect. The platforms change their UI often and most are closed source.
+
+- Bluesky and Mastodon values come from their open-source code.
+- The other platforms use values from official docs, public write-ups, and inspection. Each value is marked `verified` or `estimated` in [`docs/platform-specs.md`](docs/platform-specs.md).
+- Some behavior is surprising but real: X large cards show only the image with a domain label, and LinkedIn shows a compact card for normal (not promoted) posts.
+
+Spotted a difference? Open an issue with a screenshot of the real post.
 
 ## Development
 
 ```bash
-bun test
-bun run typecheck
-bun run lint
-scripts/screenshot.sh 4321 full.html dark x,threads /tmp/shot.png
+bun test            # unit and integration tests
+bun run typecheck   # TypeScript
+bun run lint        # Biome (bun run format to fix)
 ```
 
-Test pages live in `tests/fixtures/` and are served at `/fixtures/*`. Card sizes and colors come from `docs/platform-specs.md`. Many values are estimates, because most platforms are closed source.
+`scripts/screenshot.sh` renders cards in headless Chrome for visual checks. Test pages live in `tests/fixtures/` and are served at `/fixtures/*`.
+
+Tech: Bun server with HTML imports, vanilla TypeScript client, no framework. Runtime dependencies: [`image-size`](https://github.com/image-size/image-size) and [`entities`](https://github.com/fb55/entities).
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project layout, and how to add or fix a platform.
+
+## License
+
+[MIT](LICENSE) © Ondra Kandera
+
+Brand icons come from [Simple Icons](https://simpleicons.org) (CC0). All product names, logos, and brands belong to their owners. OG Tester is not affiliated with or endorsed by any of them.
