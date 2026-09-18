@@ -3,6 +3,15 @@ import type { CardImage, Platform, Preview } from '../../shared/types'
 import { html } from '../html'
 import './pinterest.css'
 
+const CLOSEUP_TITLE_MAX = 100
+
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${cut.slice(0, lastSpace > max * 0.4 ? lastSpace : max)}...`
+}
+
 function faviconEl(p: Preview) {
   const url = favicon(p)
   if (!url) return null
@@ -55,7 +64,7 @@ function closeupPin(
           ${faviconEl(p)}
           <span>${domain}</span>
         </div>
-        <div class="pin-closeup__title">${title}</div>
+        <div class="pin-closeup__title">${truncate(title, CLOSEUP_TITLE_MAX)}</div>
         ${description ? html`<div class="pin-closeup__desc">${description}</div>` : null}
         <button type="button" class="pin-closeup__visit">Visit site</button>
       </div>
