@@ -11,7 +11,6 @@ function linkCard(p: Preview, title: string | undefined) {
   const domain = displayHost(p)
   const img: CardImage | undefined = image(p, 'og:image', 'og:image:url', 'og:image:secure_url')
   const hasImage = isAtLeast(img, 200, 110)
-  const large = isAtLeast(img, 600, 315)
   const cardTitle = title ?? domain
 
   const body = html`
@@ -23,15 +22,6 @@ function linkCard(p: Preview, title: string | undefined) {
 
   if (!hasImage) {
     return html`<div class="li-card li-card--text">${body}</div>`
-  }
-
-  if (large) {
-    return html`
-      <div class="li-card li-card--large">
-        <div class="li-card__image"><img src="${img?.url}" alt="" loading="lazy" /></div>
-        ${body}
-      </div>
-    `
   }
 
   return html`
