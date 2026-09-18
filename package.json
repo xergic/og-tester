@@ -1,5 +1,16 @@
 {
   "name": "og-tester",
+  "description": "Preview how a URL, including localhost, looks when shared on social and chat apps.",
+  "license": "MIT",
+  "author": "Ondra Kandera",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xergic/og-tester.git"
+  },
+  "homepage": "https://github.com/xergic/og-tester#readme",
+  "bugs": {
+    "url": "https://github.com/xergic/og-tester/issues"
+  },
   "type": "module",
   "private": true,
   "scripts": {
