@@ -16,7 +16,7 @@ function sizeVariant(img: CardImage | undefined): Variant {
   const h = img?.info?.height ?? 0
   if (!img?.info?.ok || !w || !h) return 'text'
   if (w >= 300 && w / h <= 4) return 'large'
-  if (w >= 100) return 'small'
+  if (w >= 100 && w < 300) return 'small'
   return 'text'
 }
 

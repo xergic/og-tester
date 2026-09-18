@@ -5,8 +5,16 @@ import { icons } from '../icons'
 import { truncate } from '../text'
 import './google.css'
 
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 function breadcrumbSegment(segment: string): string {
-  const decoded = decodeURIComponent(segment).replace(/\.\w+$/, '')
+  const decoded = safeDecode(segment).replace(/\.\w+$/, '')
   const words = decoded.replace(/[-_]+/g, ' ').trim()
   if (!words) return segment
   return words.replace(/\b\w/g, (char) => char.toUpperCase())
@@ -25,7 +33,7 @@ function faviconEl(p: Preview) {
 function render(p: Preview): string {
   const domain = host(p)
   const title = meta(p, 'title', 'og:title') ?? domain
-  const description = meta(p, 'og:description', 'description')
+  const description = meta(p, 'description', 'og:description')
   const siteName = meta(p, 'og:site_name') ?? domain
   const finalUrl = p.page.finalUrl
   const pathParts = new URL(finalUrl).pathname.split('/').filter(Boolean)

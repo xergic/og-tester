@@ -275,13 +275,20 @@ function update(): void {
   applyTheme(resolveTheme(preference, media))
 }
 
+let pending: AbortController | undefined
+
 async function submit(rawUrl: string): Promise<void> {
   const url = rawUrl.trim()
   if (!url) return
+  pending?.abort()
+  const controller = new AbortController()
+  pending = controller
   state = { kind: 'loading' }
   update()
   try {
-    const res = await fetch(`/api/preview?url=${encodeURIComponent(url)}`)
+    const res = await fetch(`/api/preview?url=${encodeURIComponent(url)}`, {
+      signal: controller.signal,
+    })
     const body = (await res.json()) as Preview | PreviewError
     if ('error' in body) {
       state = { kind: 'error', message: body.error }
@@ -290,6 +297,7 @@ async function submit(rawUrl: string): Promise<void> {
       renderRecentUrls(addRecentUrl(url))
     }
   } catch (err) {
+    if (controller.signal.aborted) return
     state = { kind: 'error', message: err instanceof Error ? err.message : 'Request failed.' }
   }
   update()
