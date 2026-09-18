@@ -1,39 +1,43 @@
 import { imageSize } from 'image-size'
-import { absoluteUrl } from '../shared/meta'
+import { absoluteUrl, IMAGE_TAG_KEYS } from '../shared/meta'
 import type { ImageInfo, PageMeta } from '../shared/types'
+import { errorMessage, readLimitedBody } from './http'
 
-const imageKeys = [
-  'og:image',
-  'og:image:secure_url',
-  'og:image:url',
-  'twitter:image',
-  'twitter:image:src',
-]
 const maxImageBytes = 20 * 1024 * 1024
+const dimensionsProbeBytes = 64 * 1024
 
 export interface ProbeImageOptions {
   timeoutMs?: number
 }
 
-async function readImageBody(response: Response): Promise<Uint8Array> {
-  if (!response.body) return new Uint8Array()
-  const reader = response.body.getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
+function tooLarge(): Error {
+  return new Error('Image exceeds the 20 MB limit.')
+}
+
+function contentLength(response: Response): number | undefined {
+  if (response.headers.has('content-encoding')) return undefined
+  const value = response.headers.get('content-length')
+  if (value === null) return undefined
+  const bytes = Number(value)
+  return Number.isSafeInteger(bytes) && bytes >= 0 ? bytes : undefined
+}
+
+function dimensionsFrom(bytes: Uint8Array): { width: number; height: number } | undefined {
+  const dimensions = imageSize(bytes)
+  return dimensions.width && dimensions.height
+    ? { width: dimensions.width, height: dimensions.height }
+    : undefined
+}
+
+function tryDimensions(bytes: Uint8Array): { width: number; height: number } | undefined {
   try {
-    while (true) {
-      const next = await reader.read()
-      if (next.done) break
-      size += next.value.byteLength
-      if (size > maxImageBytes) {
-        await reader.cancel('Image is too large')
-        throw new Error('Image exceeds the 20 MB limit.')
-      }
-      chunks.push(next.value)
-    }
-  } finally {
-    reader.releaseLock()
+    return dimensionsFrom(bytes)
+  } catch {
+    return undefined
   }
+}
+
+function joinedChunks(chunks: readonly Uint8Array[], size: number): Uint8Array {
   const result = new Uint8Array(size)
   let offset = 0
   for (const chunk of chunks) {
@@ -43,10 +47,68 @@ async function readImageBody(response: Response): Promise<Uint8Array> {
   return result
 }
 
+async function readImageBody(
+  response: Response,
+): Promise<{ bytes: number; width?: number; height?: number }> {
+  if (!response.body) {
+    const bytes = await readLimitedBody(response, maxImageBytes, tooLarge)
+    const dimensions = dimensionsFrom(bytes)
+    return { bytes: bytes.byteLength, ...dimensions }
+  }
+
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  let released = false
+  const releaseReader = () => {
+    if (!released) {
+      reader.releaseLock()
+      released = true
+    }
+  }
+
+  try {
+    while (true) {
+      const next = await reader.read()
+      if (next.done) break
+      size += next.value.byteLength
+      if (size > maxImageBytes) {
+        await reader.cancel('Image is too large')
+        throw tooLarge()
+      }
+      chunks.push(next.value)
+
+      if (size >= dimensionsProbeBytes) {
+        const dimensions = tryDimensions(joinedChunks(chunks, size))
+        if (!dimensions) continue
+
+        const headerBytes = contentLength(response)
+        if (headerBytes !== undefined) {
+          if (headerBytes > maxImageBytes) {
+            await reader.cancel('Image is too large')
+            throw tooLarge()
+          }
+          await reader.cancel('Image dimensions determined')
+          return { bytes: headerBytes, ...dimensions }
+        }
+
+        releaseReader()
+        const remaining = await readLimitedBody(response, maxImageBytes - size, tooLarge)
+        return { bytes: size + remaining.byteLength, ...dimensions }
+      }
+    }
+  } finally {
+    releaseReader()
+  }
+
+  const dimensions = dimensionsFrom(joinedChunks(chunks, size))
+  return { bytes: size, ...dimensions }
+}
+
 function reason(error: unknown): string {
   if (error instanceof DOMException && error.name === 'TimeoutError')
     return 'Image request timed out.'
-  return error instanceof Error ? error.message : String(error)
+  return errorMessage(error)
 }
 
 export async function probeImage(url: string, options: ProbeImageOptions = {}): Promise<ImageInfo> {
@@ -73,15 +135,14 @@ export async function probeImage(url: string, options: ProbeImageOptions = {}): 
         error: `Expected an image but received ${contentType ?? 'no content-type'}.`,
       }
     }
-    const bytes = await readImageBody(response)
-    const dimensions = imageSize(bytes)
-    if (!dimensions.width || !dimensions.height) {
+    const image = await readImageBody(response)
+    if (!image.width || !image.height) {
       return {
         url,
         ok: false,
         status: response.status,
         contentType,
-        bytes: bytes.byteLength,
+        bytes: image.bytes,
         error: 'Could not determine image dimensions.',
       }
     }
@@ -90,9 +151,9 @@ export async function probeImage(url: string, options: ProbeImageOptions = {}): 
       ok: true,
       status: response.status,
       contentType,
-      bytes: bytes.byteLength,
-      width: dimensions.width,
-      height: dimensions.height,
+      bytes: image.bytes,
+      width: image.width,
+      height: image.height,
     }
   } catch (error: unknown) {
     return { url, ok: false, error: signal.aborted ? 'Image request timed out.' : reason(error) }
@@ -105,7 +166,7 @@ export async function probePageImages(
 ): Promise<Record<string, ImageInfo>> {
   const urls = [
     ...new Set(
-      imageKeys.flatMap((key) => {
+      IMAGE_TAG_KEYS.flatMap((key) => {
         const raw = page.tags.find((tag) => tag.key === key)?.value
         const url = raw ? absoluteUrl(raw, page.finalUrl) : undefined
         return url ? [url] : []

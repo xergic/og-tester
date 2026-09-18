@@ -1,8 +1,10 @@
-import { absoluteUrl } from './meta'
+import { absoluteUrl, IMAGE_TAG_KEYS } from './meta'
 import type { ImageInfo, PageMeta, PlatformId, Warning } from './types'
 import { PLATFORM_IDS } from './types'
 
-type WarningRule = (page: PageMeta, images: Record<string, ImageInfo>) => Warning[]
+type ImageEntry = { key: string; raw: string; info?: ImageInfo }
+type PageWarningRule = (page: PageMeta) => Warning[]
+type ImageWarningRule = (entries: readonly ImageEntry[]) => Warning[]
 
 const platforms = {
   facebook: ['facebook'],
@@ -21,7 +23,7 @@ function missingTag(
   level: Warning['level'],
   message: string,
   affected?: PlatformId[],
-): WarningRule {
+): PageWarningRule {
   return (page) =>
     firstTag(page, key)
       ? []
@@ -39,27 +41,15 @@ function imageEntries(
   page: PageMeta,
   images: Record<string, ImageInfo>,
 ): Array<{ key: string; raw: string; info?: ImageInfo }> {
-  return page.tags
-    .filter(
-      (tag) =>
-        [
-          'og:image',
-          'og:image:secure_url',
-          'og:image:url',
-          'twitter:image',
-          'twitter:image:src',
-        ].includes(tag.key) && tag.value.trim(),
-    )
-    .map((tag) => ({
-      key: tag.key,
-      raw: tag.value.trim(),
-      info: absoluteUrl(tag.value, page.finalUrl)
-        ? images[absoluteUrl(tag.value, page.finalUrl) ?? '']
-        : undefined,
-    }))
+  return page.tags.flatMap((tag) => {
+    const raw = tag.value.trim()
+    if (!IMAGE_TAG_KEYS.some((key) => key === tag.key) || !raw) return []
+    const url = absoluteUrl(raw, page.finalUrl)
+    return [{ key: tag.key, raw, info: url ? images[url] : undefined }]
+  })
 }
 
-const pageRules: readonly WarningRule[] = [
+const pageRules: readonly PageWarningRule[] = [
   (page) =>
     page.status >= 200 && page.status < 300
       ? []
@@ -182,25 +172,25 @@ const pageRules: readonly WarningRule[] = [
   },
 ]
 
-const imageRules: readonly WarningRule[] = [
-  (page, images) =>
-    imageEntries(page, images)
+const imageRules: readonly ImageWarningRule[] = [
+  (entries) =>
+    entries
       .filter(({ raw }) => !/^https?:\/\//i.test(raw))
       .map(({ key }) => ({
         level: 'warning',
         code: 'relative-image-url',
         message: `${key} is relative; crawlers may reject relative image URLs. Use an absolute https URL.`,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ raw }) => /^http:\/\//i.test(raw))
       .map(({ key }) => ({
         level: 'warning',
         code: 'insecure-image-url',
         message: `${key} is served over plain http; use https.`,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(
         ({ info }) => info && (!info.ok || !info.contentType?.toLowerCase().startsWith('image/')),
       )
@@ -209,8 +199,8 @@ const imageRules: readonly WarningRule[] = [
         code: 'image-fetch-failed',
         message: `${key} could not be fetched as an image${info?.error ? `: ${info.error}` : '.'}`,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ info }) => info?.ok && ((info.width ?? 0) < 200 || (info.height ?? 0) < 200))
       .map(({ key }) => ({
         level: 'error',
@@ -218,8 +208,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} is smaller than 200×200; Facebook requires at least 200×200.`,
         platforms: platforms.facebook,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(
         ({ info }) =>
           info?.ok &&
@@ -233,8 +223,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} is smaller than 600×315; Facebook and LinkedIn may show a small thumbnail.`,
         platforms: ['facebook', 'linkedin'],
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ info }) => info?.ok && ((info.width ?? 0) < 300 || (info.height ?? 0) < 157))
       .map(({ key }) => ({
         level: 'warning',
@@ -242,8 +232,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} is smaller than 300×157; X falls back to a small card or no large card.`,
         platforms: platforms.x,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ info }) => info?.ok && (info.bytes ?? 0) > 5 * 1024 * 1024)
       .map(({ key }) => ({
         level: 'warning',
@@ -251,8 +241,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} exceeds 5 MB; reduce the file size.`,
         platforms: platforms.xLinkedinSlack,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ info }) => info?.ok && (info.bytes ?? 0) > 8 * 1024 * 1024)
       .map(({ key }) => ({
         level: 'error',
@@ -260,8 +250,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} exceeds Facebook's 8 MB image limit.`,
         platforms: platforms.facebook,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(({ info }) => info?.ok && (info.bytes ?? 0) > 300 * 1024)
       .map(({ key }) => ({
         level: 'info',
@@ -269,8 +259,8 @@ const imageRules: readonly WarningRule[] = [
         message: `${key} exceeds 300 KB; WhatsApp may skip the preview.`,
         platforms: platforms.whatsapp,
       })),
-  (page, images) =>
-    imageEntries(page, images)
+  (entries) =>
+    entries
       .filter(
         ({ info }) =>
           info?.ok &&
@@ -286,7 +276,11 @@ const imageRules: readonly WarningRule[] = [
 ]
 
 export function computeWarnings(page: PageMeta, images: Record<string, ImageInfo>): Warning[] {
-  return [...pageRules, ...imageRules].flatMap((rule) => rule(page, images))
+  const entries = imageEntries(page, images)
+  return [
+    ...pageRules.flatMap((rule) => rule(page)),
+    ...imageRules.flatMap((rule) => rule(entries)),
+  ]
 }
 
 export { PLATFORM_IDS }

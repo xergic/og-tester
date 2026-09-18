@@ -8,8 +8,14 @@ import { computeWarnings } from '../src/shared/warnings'
 
 let fixtureServer: ReturnType<typeof Bun.serve>
 let baseUrl = ''
+let paddedPng: Uint8Array<ArrayBuffer>
 
-beforeAll(() => {
+beforeAll(async () => {
+  const image = new Uint8Array(
+    await Bun.file(`${import.meta.dir}/fixtures/img/1200x630.png`).arrayBuffer(),
+  )
+  paddedPng = new Uint8Array(128 * 1024)
+  paddedPng.set(image)
   fixtureServer = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -19,6 +25,14 @@ beforeAll(() => {
       if (url.pathname === '/redirect/two') return Response.redirect('/redirect/three', 302)
       if (url.pathname === '/redirect/three') return Response.redirect('/fixtures/full.html', 302)
       if (url.pathname === '/slow') return new Promise<Response>(() => undefined)
+      if (url.pathname === '/padded-image.png') {
+        return new Response(paddedPng, {
+          headers: {
+            'content-length': String(paddedPng.byteLength),
+            'content-type': 'image/png',
+          },
+        })
+      }
       if (url.pathname.startsWith('/fixtures/')) {
         const relative = decodeURIComponent(url.pathname.slice('/fixtures/'.length))
         if (!relative || relative.includes('..')) return new Response('Not found', { status: 404 })
@@ -217,6 +231,16 @@ describe('fetching and images', () => {
       width: 400,
       height: 210,
     })
+  })
+
+  test('uses Content-Length after determining dimensions for a large image', async () => {
+    const result = await probeImage(`${baseUrl}/padded-image.png`)
+    expect(result).toMatchObject({
+      ok: true,
+      width: 1200,
+      height: 630,
+    })
+    expect(result.bytes).toBe(paddedPng.byteLength)
   })
 })
 
