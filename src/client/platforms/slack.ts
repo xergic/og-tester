@@ -28,12 +28,7 @@ function unfurl(p: Preview) {
     <div class="sk-unfurl sk-unfurl--${variant}">
       <div class="sk-unfurl__body">
         <div class="sk-unfurl__site">
-          <img
-            class="sk-unfurl__favicon"
-            src="${favicon(p)}"
-            alt=""
-            onerror="this.style.visibility='hidden'"
-          />
+          <img class="sk-unfurl__favicon" src="${favicon(p)}" alt="" />
           <span>${site}</span>
         </div>
         ${

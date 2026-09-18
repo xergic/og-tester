@@ -2,14 +2,8 @@ import { favicon, host, meta } from '../../shared/meta'
 import type { Platform, Preview } from '../../shared/types'
 import { html } from '../html'
 import { icons } from '../icons'
+import { truncate } from '../text'
 import './google.css'
-
-function truncate(text: string, max: number): string {
-  if (text.length <= max) return text
-  const cut = text.slice(0, max)
-  const lastSpace = cut.lastIndexOf(' ')
-  return `${cut.slice(0, lastSpace > 40 ? lastSpace : max)}...`
-}
 
 function breadcrumbSegment(segment: string): string {
   const decoded = decodeURIComponent(segment).replace(/\.\w+$/, '')
@@ -23,7 +17,7 @@ function faviconEl(p: Preview) {
   return html`
     <span class="g-result__favicon">
       ${icons.globe}
-      ${url ? html`<img src="${url}" alt="" onerror="this.style.display='none'" />` : null}
+      ${url ? html`<img src="${url}" alt="" />` : null}
     </span>
   `
 }

@@ -1,20 +1,9 @@
 import { displayHost, image, isAtLeast, meta } from '../../shared/meta'
 import type { CardImage, Platform, Preview } from '../../shared/types'
 import { author } from '../author'
-import { html, raw } from '../html'
+import { html } from '../html'
+import { icons } from '../icons'
 import './messenger.css'
-
-const icons = {
-  back: raw(
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12.5 4 6 10l6.5 6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ),
-  video: raw(
-    '<svg viewBox="0 0 24 20" fill="currentColor"><path d="M1 4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2zM16 9l6-4v14l-6-4z"/></svg>',
-  ),
-  phone: raw(
-    '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 2a2 2 0 0 0-2 2c0 8.8 7.2 16 16 16a2 2 0 0 0 2-2v-2.6a1 1 0 0 0-.8-1L15 13a1 1 0 0 0-1 .3l-1.3 1.6a12 12 0 0 1-6.6-6.6L7.7 7A1 1 0 0 0 8 6L6.6 2.8a1 1 0 0 0-1-.8z"/></svg>',
-  ),
-}
 
 type Variant = 'large' | 'small' | 'text'
 
@@ -57,14 +46,14 @@ function render(p: Preview): string {
   return html`
     <div class="ms-phone">
       <div class="ms-navbar">
-        <span class="ms-navbar__back">${icons.back}</span>
+        <span class="ms-navbar__back">${icons.navBack}</span>
         <div class="ms-navbar__avatar">${author.initials}</div>
         <div class="ms-navbar__meta">
           <div class="ms-navbar__name">${author.name}</div>
           <div class="ms-navbar__status">Active now</div>
         </div>
-        <span class="ms-navbar__icon">${icons.video}</span>
-        <span class="ms-navbar__icon">${icons.phone}</span>
+        <span class="ms-navbar__icon">${icons.navVideo}</span>
+        <span class="ms-navbar__icon">${icons.navPhone}</span>
       </div>
       <div class="ms-chat">
         <div class="ms-row ms-row--in">

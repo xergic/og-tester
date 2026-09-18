@@ -1,4 +1,4 @@
-import { absoluteUrl } from '../shared/meta'
+import { absoluteUrl, IMAGE_TAG_KEYS } from '../shared/meta'
 import type {
   Platform,
   PlatformId,
@@ -92,10 +92,10 @@ function groupWarnings(warnings: Warning[]): [WarningLevel, Warning[]][] {
     .filter(([, list]) => list.length > 0)
 }
 
+const IMAGE_LINK_KEYS = new Set(['link:icon', 'link:shortcut icon', 'link:apple-touch-icon'])
+
 function isImageKey(key: string): boolean {
-  return /^(og:image(:url|:secure_url)?|twitter:image(:src)?|link:(icon|shortcut icon|apple-touch-icon))$/.test(
-    key,
-  )
+  return (IMAGE_TAG_KEYS as readonly string[]).includes(key) || IMAGE_LINK_KEYS.has(key)
 }
 
 interface TagRow {
@@ -272,7 +272,7 @@ function renderFrames(state: AppState): string {
 function update(): void {
   panel.innerHTML = renderPanel(state)
   frames.innerHTML = renderFrames(state)
-  applyTheme(currentTheme)
+  applyTheme(resolveTheme(preference, media))
 }
 
 async function submit(rawUrl: string): Promise<void> {
@@ -302,9 +302,8 @@ function updateThemeInputs(): void {
 function setPreference(next: ThemePreference): void {
   preference = next
   localStorage.setItem(THEME_KEY, next)
-  currentTheme = resolveTheme(preference, media)
   updateThemeInputs()
-  applyTheme(currentTheme)
+  applyTheme(resolveTheme(preference, media))
 }
 
 const params = new URLSearchParams(location.search)
@@ -316,14 +315,10 @@ const visiblePlatforms = onlyPlatforms?.length
 const media = window.matchMedia('(prefers-color-scheme: dark)')
 let preference: ThemePreference =
   themeParam === 'light' || themeParam === 'dark' ? themeParam : getStoredTheme()
-let currentTheme: ResolvedTheme = resolveTheme(preference, media)
 let state: AppState = { kind: 'empty' }
 
 media.addEventListener('change', () => {
-  if (preference === 'system') {
-    currentTheme = resolveTheme(preference, media)
-    applyTheme(currentTheme)
-  }
+  if (preference === 'system') applyTheme(resolveTheme(preference, media))
 })
 
 for (const themeInput of themeInputs) {
@@ -337,6 +332,14 @@ form.addEventListener('submit', (event) => {
   event.preventDefault()
   void submit(input.value)
 })
+
+document.addEventListener(
+  'error',
+  (event) => {
+    if (event.target instanceof HTMLImageElement) event.target.style.display = 'none'
+  },
+  true,
+)
 
 renderRecentUrls(getRecentUrls())
 updateThemeInputs()

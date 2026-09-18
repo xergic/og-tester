@@ -164,6 +164,7 @@
 }
 
 .im-card__icon {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -175,6 +176,9 @@
 }
 
 .im-card__icon img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 32px;
   height: 32px;
   object-fit: contain;

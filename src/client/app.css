@@ -367,16 +367,3 @@ body {
   border-radius: 4px;
   overflow: hidden;
 }
-
-.stub-placeholder {
-  display: flex;
-  min-height: 160px;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 13px;
-  padding: 24px;
-}

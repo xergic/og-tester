@@ -2,22 +2,12 @@ import { displayHost, image, meta } from '../../shared/meta'
 import type { CardImage, Platform, Preview } from '../../shared/types'
 import { author } from '../author'
 import { html, raw } from '../html'
+import { icons } from '../icons'
 import './whatsapp.css'
 
-const icons = {
-  back: raw(
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4 6 10l6.5 6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ),
-  video: raw(
-    '<svg viewBox="0 0 24 20" fill="currentColor"><path d="M1 4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2zM16 9l6-4v14l-6-4z"/></svg>',
-  ),
-  phone: raw(
-    '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 2a2 2 0 0 0-2 2c0 8.8 7.2 16 16 16a2 2 0 0 0 2-2v-2.6a1 1 0 0 0-.8-1L15 13a1 1 0 0 0-1 .3l-1.3 1.6a12 12 0 0 1-6.6-6.6L7.7 7A1 1 0 0 0 8 6L6.6 2.8a1 1 0 0 0-1-.8z"/></svg>',
-  ),
-  checkDouble: raw(
-    '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 5.5 4 8.5 9.7 1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 5.5 9 8.5 14.7 1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ),
-}
+const checkDouble = raw(
+  '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 5.5 4 8.5 9.7 1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 5.5 9 8.5 14.7 1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+)
 
 type Variant = 'large' | 'small' | 'text'
 
@@ -75,11 +65,11 @@ function render(p: Preview): string {
   return html`
     <div class="wa-phone">
       <div class="wa-navbar">
-        <span class="wa-navbar__back">${icons.back}</span>
+        <span class="wa-navbar__back">${icons.navBack}</span>
         <div class="wa-navbar__avatar">${author.initials}</div>
         <div class="wa-navbar__name">${author.name}</div>
-        <span class="wa-navbar__icon">${icons.video}</span>
-        <span class="wa-navbar__icon">${icons.phone}</span>
+        <span class="wa-navbar__icon">${icons.navVideo}</span>
+        <span class="wa-navbar__icon">${icons.navPhone}</span>
       </div>
       <div class="wa-chat">
         <div class="wa-bubble wa-bubble--in">
@@ -93,7 +83,7 @@ function render(p: Preview): string {
           </div>
           <div class="wa-bubble__meta">
             10:42
-            <span class="wa-bubble__check">${icons.checkDouble}</span>
+            <span class="wa-bubble__check">${checkDouble}</span>
           </div>
         </div>
       </div>

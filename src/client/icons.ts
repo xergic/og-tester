@@ -32,16 +32,28 @@ export const icons = {
   moreDots: raw(
     '<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="16" cy="10" r="1.8"/></svg>',
   ),
-  close: raw(
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l12 12M16 4 4 16" stroke-linecap="round"/></svg>',
-  ),
-  chevronDown: raw(
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ),
   search: raw(
     '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="m17 17-4-4" stroke-linecap="round"/></svg>',
   ),
-  verified: raw(
-    '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1l2.2 1.3 2.5-.5 1.3 2.2 2.5.9-.2 2.6 1.7 2-1.7 2 .2 2.6-2.5.9-1.3 2.2-2.5-.5L10 19l-2.2-1.3-2.5.5-1.3-2.2-2.5-.9.2-2.6L0 10.5l1.7-2-.2-2.6 2.5-.9L5.3 2.8l2.5.5z"/><path d="M6.5 10.2l2.3 2.3 4.7-4.9" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  heartOutline: raw(
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 17.3 8.6 16C4 11.8 1 9.1 1 5.8 1 3.1 3.1 1 5.8 1c1.5 0 3 .7 3.9 1.9C10.6 1.7 12.1 1 13.6 1 16.3 1 18.4 3.1 18.4 5.8c0 3.3-3 6-7.6 10.2z" stroke-linejoin="round"/></svg>',
+  ),
+  commentOutline: raw(
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H8l-4 4v-4H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke-linejoin="round"/></svg>',
+  ),
+  repostOutline: raw(
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 6h7a3 3 0 0 1 3 3v2M15 14H8a3 3 0 0 1-3-3V9M7 3 5 6l2 3M13 17l2-3-2-3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ),
+  shareOutline: raw(
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 3 2 9l6 2 2 6zM17 3 10 11" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ),
+  navBack: raw(
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12.5 4 6 10l6.5 6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ),
+  navVideo: raw(
+    '<svg viewBox="0 0 24 20" fill="currentColor"><path d="M1 4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2zM16 9l6-4v14l-6-4z"/></svg>',
+  ),
+  navPhone: raw(
+    '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 2a2 2 0 0 0-2 2c0 8.8 7.2 16 16 16a2 2 0 0 0 2-2v-2.6a1 1 0 0 0-.8-1L15 13a1 1 0 0 0-1 .3l-1.3 1.6a12 12 0 0 1-6.6-6.6L7.7 7A1 1 0 0 0 8 6L6.6 2.8a1 1 0 0 0-1-.8z"/></svg>',
   ),
 } as const
