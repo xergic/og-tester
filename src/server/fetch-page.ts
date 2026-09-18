@@ -176,7 +176,11 @@ export async function fetchPage(
 
     const contentType = response.headers.get('content-type') ?? 'missing content-type'
     if (!contentType.toLowerCase().startsWith('text/html')) {
-      throw new FetchPageError('upstream', `Expected an HTML page but received ${contentType}.`)
+      const status = response.ok ? '' : `HTTP ${response.status} `
+      throw new FetchPageError(
+        'upstream',
+        `${currentUrl.href} returned ${status}${contentType}, not an HTML page.`,
+      )
     }
     const body = await readBody(response, maxPageBytes, signal)
     return parseMetaHtml(decodeHtml(body, contentType), {

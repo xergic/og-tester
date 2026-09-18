@@ -268,7 +268,7 @@ describe('fetching and images', () => {
   test('rejects invalid schemes and non-HTML responses', async () => {
     await expect(fetchPage('ftp://example.test')).rejects.toBeInstanceOf(FetchPageError)
     await expect(fetchPage(`${baseUrl}/fixtures/img/400x400.png`)).rejects.toThrow(
-      'Expected an HTML page but received image/png',
+      'returned image/png, not an HTML page',
     )
   })
 
