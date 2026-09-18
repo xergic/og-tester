@@ -35,7 +35,11 @@ function validatedUrl(value: string): URL {
   }
 }
 
-async function readBody(response: Response, maximumBytes: number): Promise<Uint8Array> {
+async function readBody(
+  response: Response,
+  maximumBytes: number,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
   try {
     return await readLimitedBody(
       response,
@@ -44,7 +48,57 @@ async function readBody(response: Response, maximumBytes: number): Promise<Uint8
     )
   } catch (error: unknown) {
     if (error instanceof FetchPageError) throw error
+    if (signal.aborted) {
+      throw new FetchPageError(
+        'timeout',
+        'The page response body did not finish before the timeout.',
+      )
+    }
     throw new FetchPageError('upstream', `Could not read the page response: ${errorMessage(error)}`)
+  }
+}
+
+function charsetFromContentType(contentType: string): string | undefined {
+  const match = contentType.match(/(?:^|;)\s*charset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^;\s]*))/i)
+  return (match?.[1] ?? match?.[2] ?? match?.[3])?.trim() || undefined
+}
+
+function charsetFromBom(body: Uint8Array): string | undefined {
+  if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) return 'utf-8'
+  if (body[0] === 0 && body[1] === 0 && body[2] === 0xfe && body[3] === 0xff) return 'utf-32be'
+  if (body[0] === 0xff && body[1] === 0xfe && body[2] === 0 && body[3] === 0) return 'utf-32le'
+  if (body[0] === 0xff && body[1] === 0xfe) return 'utf-16le'
+  if (body[0] === 0xfe && body[1] === 0xff) return 'utf-16be'
+  return undefined
+}
+
+function attributeValue(tag: string, name: string): string | undefined {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
+  return match?.[1] ?? match?.[2] ?? match?.[3]
+}
+
+function charsetFromMeta(body: Uint8Array): string | undefined {
+  const head = String.fromCharCode(...body.subarray(0, 1024))
+  for (const tag of head.matchAll(/<meta\b[^>]*>/gi)) {
+    const charset = attributeValue(tag[0], 'charset')
+    if (charset) return charset.trim()
+    const httpEquiv = attributeValue(tag[0], 'http-equiv')
+    const content = attributeValue(tag[0], 'content')
+    if (httpEquiv?.toLowerCase() === 'content-type' && content) {
+      const fromContentType = charsetFromContentType(content)
+      if (fromContentType) return fromContentType
+    }
+  }
+  return undefined
+}
+
+function decodeHtml(body: Uint8Array, contentType: string): string {
+  const charset =
+    charsetFromContentType(contentType) ?? charsetFromBom(body) ?? charsetFromMeta(body) ?? 'utf-8'
+  try {
+    return new TextDecoder(charset).decode(body)
+  } catch {
+    return new TextDecoder().decode(body)
   }
 }
 
@@ -124,8 +178,8 @@ export async function fetchPage(
     if (!contentType.toLowerCase().startsWith('text/html')) {
       throw new FetchPageError('upstream', `Expected an HTML page but received ${contentType}.`)
     }
-    const body = await readBody(response, maxPageBytes)
-    return parseMetaHtml(new TextDecoder().decode(body), {
+    const body = await readBody(response, maxPageBytes, signal)
+    return parseMetaHtml(decodeHtml(body, contentType), {
       requestedUrl: firstUrl.href,
       finalUrl: currentUrl.href,
       status: response.status,

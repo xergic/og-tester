@@ -25,6 +25,29 @@ beforeAll(async () => {
       if (url.pathname === '/redirect/two') return Response.redirect('/redirect/three', 302)
       if (url.pathname === '/redirect/three') return Response.redirect('/fixtures/full.html', 302)
       if (url.pathname === '/slow') return new Promise<Response>(() => undefined)
+      if (url.pathname === '/stalled-body') {
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('<!doctype html><title>Waiting</title>'))
+            },
+          }),
+          { headers: { 'content-type': 'text/html; charset=utf-8' } },
+        )
+      }
+      if (url.pathname === '/windows-1252') {
+        const prefix = new TextEncoder().encode(
+          '<!doctype html><meta property="og:title" content="Caf',
+        )
+        const suffix = new TextEncoder().encode('">')
+        const body = new Uint8Array(prefix.byteLength + 1 + suffix.byteLength)
+        body.set(prefix)
+        body[prefix.byteLength] = 0xe9
+        body.set(suffix, prefix.byteLength + 1)
+        return new Response(body, {
+          headers: { 'content-type': 'text/html; charset=windows-1252' },
+        })
+      }
       if (url.pathname === '/padded-image.png') {
         return new Response(paddedPng, {
           headers: {
@@ -164,6 +187,33 @@ describe('meta parser', () => {
       "'quoted text'",
     )
     expect(decodeHtmlEntities('&#x1f680; &nbsp; &unknown;')).toBe('🚀 \u00a0 &unknown;')
+    const entityPage = await parseMetaHtml(
+      '<title>Caf&eacute; &mdash; &#128;</title><meta property="og:title" content="Caf&eacute; &mdash; &#128;">',
+      {
+        requestedUrl: 'https://example.test',
+        finalUrl: 'https://example.test',
+        status: 200,
+        redirects: [],
+      },
+    )
+    expect(entityPage.title).toBe('Café — €')
+    expect(entityPage.tags).toEqual([{ key: 'og:title', value: 'Café — €' }])
+  })
+
+  test('matches supported rel tokens and normalizes shortcut icon to icon', async () => {
+    const parsedPage = await parseMetaHtml(
+      '<link rel="preload icon" href="/favicon.ico"><link rel="shortcut icon" href="/shortcut.ico">',
+      {
+        requestedUrl: 'https://example.test',
+        finalUrl: 'https://example.test',
+        status: 200,
+        redirects: [],
+      },
+    )
+    expect(parsedPage.links).toEqual([
+      { rel: 'icon', href: '/favicon.ico' },
+      { rel: 'icon', href: '/shortcut.ico' },
+    ])
   })
 
   test('uses only the first title outside SVG', async () => {
@@ -204,6 +254,17 @@ describe('fetching and images', () => {
     )
   })
 
+  test('decodes pages using the declared windows-1252 charset', async () => {
+    const result = await fetchPage(`${baseUrl}/windows-1252`)
+    expect(result.tags).toEqual([{ key: 'og:title', value: 'Café' }])
+  })
+
+  test('reports a timeout when a response body stalls after headers', async () => {
+    await expect(fetchPage(`${baseUrl}/stalled-body`, { timeoutMs: 30 })).rejects.toMatchObject({
+      kind: 'timeout',
+    })
+  })
+
   test('rejects invalid schemes and non-HTML responses', async () => {
     await expect(fetchPage('ftp://example.test')).rejects.toBeInstanceOf(FetchPageError)
     await expect(fetchPage(`${baseUrl}/fixtures/img/400x400.png`)).rejects.toThrow(
@@ -242,6 +303,24 @@ describe('fetching and images', () => {
     })
     expect(result.bytes).toBe(paddedPng.byteLength)
   })
+
+  test('probes every non-empty image tag and retains malformed image URLs as failures', async () => {
+    const imagePage = page({
+      finalUrl: `${baseUrl}/fixtures/full.html`,
+      tags: [
+        { key: 'og:image', value: 'img/1200x630.png' },
+        { key: 'og:image:url', value: 'img/400x400.png' },
+        { key: 'og:image:secure_url', value: 'https://[' },
+        { key: 'twitter:image', value: 'img/400x210.png' },
+      ],
+    })
+    const result = await probePageImages(imagePage)
+    expect(result[`${baseUrl}/fixtures/img/1200x630.png`]).toMatchObject({ ok: true })
+    expect(result[`${baseUrl}/fixtures/img/400x400.png`]).toMatchObject({ ok: true })
+    expect(result[`${baseUrl}/fixtures/img/400x210.png`]).toMatchObject({ ok: true })
+    expect(result['https://[']).toMatchObject({ ok: false, error: 'Invalid image URL.' })
+    expect(codes(computeWarnings(imagePage, result))).toContain('image-fetch-failed')
+  })
 })
 
 describe('shared meta helpers', () => {
@@ -269,6 +348,7 @@ describe('warning rules', () => {
         'missing-og-title',
         'missing-og-description',
         'missing-og-image',
+        'missing-og-type',
         'missing-og-url',
         'missing-twitter-card',
         'missing-og-site_name',
@@ -327,6 +407,25 @@ describe('warning rules', () => {
     ).not.toContain('og-url-mismatch')
   })
 
+  test('accepts alternate OG image keys and normalizes equivalent URLs before comparing', () => {
+    const changed = page({
+      finalUrl: 'https://example.test/page',
+      tags: [
+        { key: 'og:title', value: 'A useful title' },
+        { key: 'og:description', value: 'A useful description' },
+        { key: 'og:image:secure_url', value: 'https://example.test/image.png' },
+        { key: 'og:url', value: 'HTTPS://EXAMPLE.TEST:443/page/' },
+        { key: 'twitter:card', value: 'summary' },
+      ],
+    })
+    const result = computeWarnings(changed, { 'https://example.test/image.png': info() })
+    expect(codes(result)).not.toContain('missing-og-image')
+    expect(codes(result)).not.toContain('og-url-mismatch')
+    expect(result.find((warning) => warning.code === 'missing-og-type')?.platforms).toEqual([
+      'facebook',
+    ])
+  })
+
   test('emits every image URL, response, dimension, size and aspect rule', () => {
     const raw = page({
       tags: page().tags.map((tag) =>
@@ -370,5 +469,25 @@ describe('warning rules', () => {
         }),
       ),
     ).toContain('image-fetch-failed')
+  })
+
+  test('uses the effective OG image for Facebook instead of a smaller Twitter image', () => {
+    const changed = page({
+      tags: [
+        ...page().tags.filter((tag) => tag.key !== 'twitter:image:alt'),
+        { key: 'twitter:image', value: 'https://example.test/twitter-small.png' },
+      ],
+    })
+    const result = computeWarnings(changed, {
+      'https://example.test/image.png': info({ width: 1200, height: 630 }),
+      'https://example.test/twitter-small.png': info({
+        url: 'https://example.test/twitter-small.png',
+        width: 100,
+        height: 100,
+      }),
+    })
+    expect(codes(result)).not.toContain('image-too-small-facebook')
+    expect(codes(result)).not.toContain('image-small-thumbnail')
+    expect(codes(result)).toContain('image-small-x')
   })
 })

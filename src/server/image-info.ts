@@ -164,17 +164,22 @@ export async function probePageImages(
   page: PageMeta,
   options: ProbeImageOptions = {},
 ): Promise<Record<string, ImageInfo>> {
-  const urls = [
-    ...new Set(
-      IMAGE_TAG_KEYS.flatMap((key) => {
-        const raw = page.tags.find((tag) => tag.key === key)?.value
-        const url = raw ? absoluteUrl(raw, page.finalUrl) : undefined
-        return url ? [url] : []
-      }),
-    ),
-  ]
+  const urls = new Set<string>()
+  const invalid = new Set<string>()
+  for (const key of IMAGE_TAG_KEYS) {
+    for (const tag of page.tags) {
+      if (tag.key !== key || !tag.value.trim()) continue
+      const raw = tag.value.trim()
+      const url = absoluteUrl(raw, page.finalUrl)
+      if (url) urls.add(url)
+      else invalid.add(raw)
+    }
+  }
   const info = await Promise.all(
-    urls.map(async (url) => [url, await probeImage(url, options)] as const),
+    [...urls].map(async (url) => [url, await probeImage(url, options)] as const),
   )
-  return Object.fromEntries(info)
+  return Object.fromEntries([
+    ...info,
+    ...[...invalid].map((url) => [url, { url, ok: false, error: 'Invalid image URL.' }] as const),
+  ])
 }

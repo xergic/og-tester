@@ -1,3 +1,4 @@
+import { decodeHTML, decodeHTMLAttribute } from 'entities'
 import type { LinkTag, MetaTag, PageMeta } from '../shared/types'
 
 export interface ParsedPageFields {
@@ -7,36 +8,8 @@ export interface ParsedPageFields {
   redirects: string[]
 }
 
-const namedEntities: Record<string, string> = {
-  amp: '&',
-  apos: "'",
-  gt: '>',
-  lt: '<',
-  nbsp: '\u00a0',
-  quot: '"',
-}
-
-function isValidCodePoint(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 0x10ffff &&
-    !(value >= 0xd800 && value <= 0xdfff)
-  )
-}
-
 export function decodeHtmlEntities(value: string): string {
-  return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
-    if (entity.startsWith('#x') || entity.startsWith('#X')) {
-      const codePoint = Number.parseInt(entity.slice(2), 16)
-      return isValidCodePoint(codePoint) ? String.fromCodePoint(codePoint) : match
-    }
-    if (entity.startsWith('#')) {
-      const codePoint = Number.parseInt(entity.slice(1), 10)
-      return isValidCodePoint(codePoint) ? String.fromCodePoint(codePoint) : match
-    }
-    return namedEntities[entity.toLowerCase()] ?? match
-  })
+  return decodeHTML(value)
 }
 
 export async function parseMetaHtml(html: string, fields: ParsedPageFields): Promise<PageMeta> {
@@ -62,8 +35,8 @@ export async function parseMetaHtml(html: string, fields: ParsedPageFields): Pro
         const content = element.getAttribute('content')
         if (key !== null && content !== null) {
           tags.push({
-            key: decodeHtmlEntities(key).toLowerCase(),
-            value: decodeHtmlEntities(content),
+            key: decodeHTMLAttribute(key).toLowerCase(),
+            value: decodeHTMLAttribute(content),
           })
         }
       },
@@ -79,7 +52,7 @@ export async function parseMetaHtml(html: string, fields: ParsedPageFields): Pro
         }
       },
       text(text) {
-        if (captureTitle) title += decodeHtmlEntities(text.text)
+        if (captureTitle) title += decodeHTML(text.text)
       },
     })
     .on('link', {
@@ -87,14 +60,16 @@ export async function parseMetaHtml(html: string, fields: ParsedPageFields): Pro
         const rel = element.getAttribute('rel')
         const href = element.getAttribute('href')
         if (!rel || href === null) return
-        const normalizedRel = decodeHtmlEntities(rel).toLowerCase()
-        if (!['icon', 'shortcut icon', 'apple-touch-icon', 'canonical'].includes(normalizedRel))
-          return
+        const relTokens = decodeHTMLAttribute(rel).toLowerCase().trim().split(/\s+/)
+        const normalizedRel = ['icon', 'apple-touch-icon', 'canonical'].find((token) =>
+          relTokens.includes(token),
+        )
+        if (!normalizedRel) return
         const sizes = element.getAttribute('sizes')
         links.push({
           rel: normalizedRel,
-          href: decodeHtmlEntities(href),
-          ...(sizes === null ? {} : { sizes: decodeHtmlEntities(sizes) }),
+          href: decodeHTMLAttribute(href),
+          ...(sizes === null ? {} : { sizes: decodeHTMLAttribute(sizes) }),
         })
       },
     })
