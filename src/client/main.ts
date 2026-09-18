@@ -93,7 +93,9 @@ function groupWarnings(warnings: Warning[]): [WarningLevel, Warning[]][] {
 }
 
 function isImageKey(key: string): boolean {
-  return /image/i.test(key)
+  return /^(og:image(:url|:secure_url)?|twitter:image(:src)?|link:(icon|shortcut icon|apple-touch-icon))$/.test(
+    key,
+  )
 }
 
 interface TagRow {
@@ -263,7 +265,7 @@ function renderFrames(state: AppState): string {
     case 'error':
       return ''
     case 'success':
-      return html`${platforms.map((pf) => frame(pf, state.data))}`.toString()
+      return html`${visiblePlatforms.map((pf) => frame(pf, state.data))}`.toString()
   }
 }
 
@@ -305,8 +307,15 @@ function setPreference(next: ThemePreference): void {
   applyTheme(currentTheme)
 }
 
+const params = new URLSearchParams(location.search)
+const themeParam = params.get('theme')
+const onlyPlatforms = params.get('platforms')?.split(',')
+const visiblePlatforms = onlyPlatforms
+  ? platforms.filter((pf) => onlyPlatforms.includes(pf.id))
+  : platforms
 const media = window.matchMedia('(prefers-color-scheme: dark)')
-let preference: ThemePreference = getStoredTheme()
+let preference: ThemePreference =
+  themeParam === 'light' || themeParam === 'dark' ? themeParam : getStoredTheme()
 let currentTheme: ResolvedTheme = resolveTheme(preference, media)
 let state: AppState = { kind: 'empty' }
 
@@ -332,3 +341,9 @@ form.addEventListener('submit', (event) => {
 renderRecentUrls(getRecentUrls())
 updateThemeInputs()
 update()
+
+const initialUrl = params.get('url')
+if (initialUrl) {
+  input.value = initialUrl
+  void submit(initialUrl)
+}
