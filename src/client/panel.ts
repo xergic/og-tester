@@ -1,5 +1,6 @@
 import { absoluteUrl, IMAGE_TAG_KEYS } from '../shared/meta'
 import type { PlatformId, Preview, Warning, WarningLevel } from '../shared/types'
+import { brandIcon } from './brand-icons'
 import { html, type SafeString } from './html'
 import { platforms } from './platforms/index'
 import type { AppState } from './state'
@@ -116,7 +117,7 @@ function warningItem(w: Warning): SafeString {
           w.platforms?.length
             ? html`
                 <div class="warning__chips">
-                  ${w.platforms.map((id) => html`<span class="chip">${platformNames[id]}</span>`)}
+                  ${w.platforms.map((id) => html`<span class="chip">${brandIcon(id)}${platformNames[id]}</span>`)}
                 </div>
               `
             : null

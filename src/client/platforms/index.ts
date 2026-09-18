@@ -41,21 +41,21 @@ const GROUP_LABELS: Record<GroupId, string> = {
 
 const GROUP_ORDER: GroupId[] = ['social', 'messaging', 'search']
 
-export const PLATFORM_META: Record<PlatformId, { group: GroupId; color: string }> = {
-  facebook: { group: 'social', color: '#1877f2' },
-  messenger: { group: 'messaging', color: '#00b2ff' },
-  x: { group: 'social', color: '#000000' },
-  threads: { group: 'social', color: '#000000' },
-  linkedin: { group: 'social', color: '#0a66c2' },
-  pinterest: { group: 'social', color: '#e60023' },
-  bluesky: { group: 'social', color: '#1185fe' },
-  mastodon: { group: 'social', color: '#6364ff' },
-  slack: { group: 'messaging', color: '#611f69' },
-  discord: { group: 'messaging', color: '#5865f2' },
-  whatsapp: { group: 'messaging', color: '#25d366' },
-  imessage: { group: 'messaging', color: '#34c759' },
-  telegram: { group: 'messaging', color: '#26a5e4' },
-  google: { group: 'search', color: '#4285f4' },
+export const PLATFORM_META: Record<PlatformId, { group: GroupId }> = {
+  facebook: { group: 'social' },
+  messenger: { group: 'messaging' },
+  x: { group: 'social' },
+  threads: { group: 'social' },
+  linkedin: { group: 'social' },
+  pinterest: { group: 'social' },
+  bluesky: { group: 'social' },
+  mastodon: { group: 'social' },
+  slack: { group: 'messaging' },
+  discord: { group: 'messaging' },
+  whatsapp: { group: 'messaging' },
+  imessage: { group: 'messaging' },
+  telegram: { group: 'messaging' },
+  google: { group: 'search' },
 }
 
 export interface PlatformGroup {

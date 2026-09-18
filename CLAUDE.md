@@ -15,7 +15,7 @@ Local page that previews how a URL (mainly localhost) looks when shared on socia
 - `src/client/platforms/<id>.ts` + `<id>.css`, one module per service. CSS scoped by `.pf-<id>`, themed via `data-theme` on the frame.
 - `docs/platform-specs.md` holds researched sizes, colors, and fallback rules per service.
 - `tests/fixtures/*.html` are served at `/fixtures/*` for manual checks.
-- Client shell: `main.ts` (state, theme, events), `panel.ts` (left panel), `frames.ts` (card grid). `platforms/index.ts` has `PLATFORM_META` (group + label color per platform, exhaustive).
+- Client shell: `main.ts` (state, theme, events), `panel.ts` (left panel), `frames.ts` (card grid). `platforms/index.ts` has `PLATFORM_META` (group per platform, exhaustive). `brand-icons.ts` has brand marks and colors (Simple Icons, CC0) for card labels and warning chips.
 - Shared client helpers: `icons.ts` (all SVG icons, wrapped with `raw()`), `author.ts` (placeholder author), `text.ts` (`truncate`). Broken `<img>` are hidden by one delegated listener in `main.ts`, do not add inline `onerror`.
 
 ## Visual checks

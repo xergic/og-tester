@@ -1,6 +1,7 @@
 import type { Platform, Preview } from '../shared/types'
+import { brandIcon } from './brand-icons'
 import { html, raw, type SafeString } from './html'
-import { groups, PLATFORM_META, platforms } from './platforms/index'
+import { groups, platforms } from './platforms/index'
 import type { AppState } from './state'
 
 const FIXTURES = ['full.html', 'small-image.html', 'long-text.html'] as const
@@ -13,7 +14,7 @@ function frame(pf: Platform, p: Preview): SafeString {
   return html`
     <div class="frame">
       <div class="frame__label">
-        <span class="frame__dot" style="background:${PLATFORM_META[pf.id].color}" aria-hidden="true"></span>
+        ${brandIcon(pf.id)}
         ${pf.name}
       </div>
       <div class="pf pf-${pf.id}" style="width:${pf.width}px">${raw(pf.render(p))}</div>

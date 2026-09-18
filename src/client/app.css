@@ -498,6 +498,9 @@ body {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -915,12 +918,15 @@ body {
   text-transform: uppercase;
 }
 
-.frame__dot {
-  width: 6px;
-  height: 6px;
+.brand-icon {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
+  fill: var(--brand);
+}
+
+:root[data-theme="dark"] .brand-icon {
+  fill: var(--brand-dark, var(--brand));
 }
 
 .pf {
