@@ -8,7 +8,7 @@ Official debuggers such as the Facebook Sharing Debugger or LinkedIn Post Inspec
 
 Two ways to use it:
 
-- **Hosted:** check live, public sites in the browser. Nothing to install.
+- **Hosted:** check live, public sites at [og.kandera.cz](https://og.kandera.cz). Nothing to install.
 - **Local:** clone and run it (see Quick start) to check `localhost` and private networks.
 
 ## Features
