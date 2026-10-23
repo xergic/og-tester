@@ -61,6 +61,19 @@ bun run lint        # Biome (bun run format to fix)
 
 Tech: Bun server with HTML imports, vanilla TypeScript client, no framework. Runtime dependencies: [`image-size`](https://github.com/image-size/image-size) and [`entities`](https://github.com/fb55/entities).
 
+## Deploy to Cloudflare Workers
+
+The hosted version previews public URLs only. A Worker cannot reach `localhost` or private networks, so it rejects them with a message that points to the local setup.
+
+```bash
+bun run preview   # build and run the Worker locally with wrangler dev
+bun run deploy    # build and deploy (runs wrangler login on first use)
+```
+
+- `worker.ts` serves `/api/preview` and the built client from `dist/` as static assets.
+- `/api/preview` is rate limited to 30 requests per minute per IP. Change it in `wrangler.jsonc`.
+- The Worker rewrites `og:image` and `og:url` to absolute URLs on the current domain, so no domain config is needed.
+
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project layout, and how to add or fix a platform.

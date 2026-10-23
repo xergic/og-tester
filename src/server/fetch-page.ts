@@ -1,6 +1,7 @@
 import type { PageMeta } from '../shared/types'
 import { errorMessage, readLimitedBody } from './http'
 import { parseMetaHtml } from './parse-meta'
+import { isPrivateHost } from './private-host'
 
 const crawlerUserAgent = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const maxPageBytes = 5 * 1024 * 1024
@@ -20,6 +21,8 @@ export class FetchPageError extends Error {
 export interface FetchPageOptions {
   timeoutMs?: number
   maxRedirects?: number
+  /** Reject localhost and private addresses up front, for the hosted deploy that cannot reach them. */
+  publicOnly?: boolean
 }
 
 function validatedUrl(value: string): URL {
@@ -113,6 +116,12 @@ export async function fetchPage(
   options: FetchPageOptions = {},
 ): Promise<PageMeta> {
   const firstUrl = validatedUrl(requestedUrl)
+  if (options.publicOnly && isPrivateHost(firstUrl.hostname)) {
+    throw new FetchPageError(
+      'input',
+      `${firstUrl.host} is a local or private address. The hosted OG Tester can only fetch public URLs. To preview localhost, run OG Tester on your machine: https://github.com/xergic/og-tester`,
+    )
+  }
   const timeoutMs = options.timeoutMs ?? 10_000
   const maxRedirects = options.maxRedirects ?? 5
   const redirects: string[] = []

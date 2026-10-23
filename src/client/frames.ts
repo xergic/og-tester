@@ -50,19 +50,26 @@ function frameGroups(visiblePlatforms: Platform[], p: Preview): SafeString {
   `
 }
 
+/** Set by the Cloudflare Worker, which cannot reach localhost and does not serve fixtures. */
+export const isHosted = document.documentElement.hasAttribute('data-hosted')
+
 function emptyFramesState(): string {
   return html`
     <div class="empty-state">
       <div class="empty-state__frame" aria-hidden="true"></div>
       <h2 class="empty-state__title">Previews will appear here</h2>
       <p class="empty-state__text">
-        Paste a URL (localhost works) into the field above and press Fetch to see how it looks
-        when shared across ${platforms.length} platforms.
+        Paste a ${isHosted ? 'public URL' : 'URL (localhost works)'} into the field above and press
+        Fetch to see how it looks when shared across ${platforms.length} platforms.
       </p>
-      <div class="empty-state__examples">
-        <span class="empty-state__examples-label">Try a fixture</span>
-        ${FIXTURES.map((name) => html`<button type="button" class="example-link" data-fixture="${name}">${name}</button>`)}
-      </div>
+      ${
+        isHosted
+          ? null
+          : html`<div class="empty-state__examples">
+              <span class="empty-state__examples-label">Try a fixture</span>
+              ${FIXTURES.map((name) => html`<button type="button" class="example-link" data-fixture="${name}">${name}</button>`)}
+            </div>`
+      }
     </div>
   `.toString()
 }

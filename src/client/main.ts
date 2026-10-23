@@ -1,5 +1,5 @@
 import type { Preview, PreviewError } from '../shared/types'
-import { renderFrames } from './frames'
+import { isHosted, renderFrames } from './frames'
 import { html } from './html'
 import { renderPanel } from './panel'
 import { platforms } from './platforms/index'
@@ -30,6 +30,8 @@ const datalist = required(
 const panel = required(document.querySelector<HTMLElement>('#panel'), 'Missing #panel')
 const frames = required(document.querySelector<HTMLElement>('#frames'), 'Missing #frames')
 const themeInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="theme"]')]
+
+if (isHosted) input.placeholder = 'https://example.com/'
 
 function getStoredTheme(): ThemePreference {
   const value = localStorage.getItem(THEME_KEY)

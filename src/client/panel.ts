@@ -266,7 +266,7 @@ export function renderPanel(state: AppState): string {
     case 'empty':
       return html`
         <div class="state-message">
-          <p>Paste a local URL above and press Fetch.</p>
+          <p>Paste a URL above and press Fetch.</p>
           <p class="state-message__hint">
             The summary, warnings, image checks, and tags will appear here.
           </p>

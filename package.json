@@ -16,6 +16,10 @@
   "scripts": {
     "dev": "bun --hot server.ts",
     "start": "bun server.ts",
+    "build": "bun scripts/build.ts",
+    "preview": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "icons": "bun scripts/gen-icons.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
@@ -28,6 +32,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@types/bun": "latest",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.152.0"
   }
 }

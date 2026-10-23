@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { FetchPageError, fetchPage } from '../src/server/fetch-page'
 import { probeImage, probePageImages } from '../src/server/image-info'
 import { decodeHtmlEntities, parseMetaHtml } from '../src/server/parse-meta'
+import { isPrivateHost } from '../src/server/private-host'
 import { absoluteUrl, favicon, host, image, isAtLeast, meta, metaAll } from '../src/shared/meta'
 import type { ImageInfo, PageMeta } from '../src/shared/types'
 import { computeWarnings } from '../src/shared/warnings'
@@ -254,6 +255,13 @@ describe('fetching and images', () => {
     )
   })
 
+  test('rejects private hosts only in public-only mode', async () => {
+    await expect(fetchPage(`${baseUrl}/fixtures/full.html`, { publicOnly: true })).rejects.toThrow(
+      'local or private address',
+    )
+    expect((await fetchPage(`${baseUrl}/fixtures/full.html`)).status).toBe(200)
+  })
+
   test('decodes pages using the declared windows-1252 charset', async () => {
     const result = await fetchPage(`${baseUrl}/windows-1252`)
     expect(result.tags).toEqual([{ key: 'og:title', value: 'Café' }])
@@ -337,6 +345,39 @@ describe('shared meta helpers', () => {
     expect(favicon(preview)).toBe('https://example.test/favicon.png')
     expect(host(preview)).toBe('example.test')
     expect(absoluteUrl('http://[', 'https://example.test')).toBeUndefined()
+  })
+})
+
+describe('private hosts', () => {
+  test('flags loopback, LAN and private addresses', () => {
+    const host = (url: string) => new URL(url).hostname
+    for (const url of [
+      'http://localhost:3000',
+      'http://app.localhost',
+      'http://printer.local',
+      'http://127.0.0.1',
+      'http://2130706433',
+      'http://10.1.2.3',
+      'http://172.20.0.1',
+      'http://192.168.1.10',
+      'http://100.100.1.1',
+      'http://169.254.1.1',
+      'http://0.0.0.0',
+      'http://[::1]',
+      'http://[fd00::1]',
+      'http://[fe80::1]',
+      'http://[::ffff:127.0.0.1]',
+    ]) {
+      expect(isPrivateHost(host(url)), url).toBe(true)
+    }
+    for (const url of [
+      'https://example.com',
+      'http://8.8.8.8',
+      'http://172.32.0.1',
+      'http://[2606:4700::1]',
+    ]) {
+      expect(isPrivateHost(host(url)), url).toBe(false)
+    }
   })
 })
 
