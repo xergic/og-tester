@@ -49,6 +49,12 @@ beforeAll(async () => {
           headers: { 'content-type': 'text/html; charset=windows-1252' },
         })
       }
+      if (url.pathname === '/crawlers-only.png') {
+        if (!request.headers.get('user-agent')?.startsWith('facebookexternalhit/')) {
+          return new Response('Blocked', { status: 403 })
+        }
+        return new Response(paddedPng, { headers: { 'content-type': 'image/png' } })
+      }
       if (url.pathname === '/padded-image.png') {
         return new Response(paddedPng, {
           headers: {
@@ -300,6 +306,11 @@ describe('fetching and images', () => {
       width: 400,
       height: 210,
     })
+  })
+
+  test('probes images with the crawler user agent', async () => {
+    const result = await probeImage(`${baseUrl}/crawlers-only.png`)
+    expect(result).toMatchObject({ ok: true, width: 1200, height: 630 })
   })
 
   test('uses Content-Length after determining dimensions for a large image', async () => {

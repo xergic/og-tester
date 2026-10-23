@@ -1,7 +1,7 @@
 import { imageSize } from 'image-size'
 import { absoluteUrl, IMAGE_TAG_KEYS } from '../shared/meta'
 import type { ImageInfo, PageMeta } from '../shared/types'
-import { errorMessage, readLimitedBody } from './http'
+import { crawlerUserAgent, errorMessage, readLimitedBody } from './http'
 
 const maxImageBytes = 20 * 1024 * 1024
 const dimensionsProbeBytes = 64 * 1024
@@ -115,7 +115,11 @@ export async function probeImage(url: string, options: ProbeImageOptions = {}): 
   const timeoutMs = options.timeoutMs ?? 10_000
   const signal = AbortSignal.timeout(timeoutMs)
   try {
-    const response = await fetch(url, { cache: 'no-store', signal })
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: { 'User-Agent': crawlerUserAgent },
+      signal,
+    })
     const contentType = response.headers.get('content-type') ?? undefined
     if (!response.ok) {
       return {

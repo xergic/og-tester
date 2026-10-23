@@ -1,3 +1,6 @@
+export const crawlerUserAgent =
+  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }

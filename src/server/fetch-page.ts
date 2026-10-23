@@ -1,9 +1,8 @@
 import type { PageMeta } from '../shared/types'
-import { errorMessage, readLimitedBody } from './http'
+import { crawlerUserAgent, errorMessage, readLimitedBody } from './http'
 import { parseMetaHtml } from './parse-meta'
 import { isPrivateHost } from './private-host'
 
-const crawlerUserAgent = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const maxPageBytes = 5 * 1024 * 1024
 
 export type FetchPageErrorKind = 'input' | 'upstream' | 'timeout'
