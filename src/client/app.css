@@ -116,6 +116,31 @@ body {
   background: var(--surface);
 }
 
+.panel-toggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: calc(var(--space-2) - var(--space-5));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.panel-toggle:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.panel-toggle[aria-expanded="false"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
 .brand {
   display: flex;
   flex-shrink: 0;
@@ -288,6 +313,10 @@ body {
   border-radius: var(--radius-lg);
   background: var(--surface);
   padding: var(--space-5);
+}
+
+#app[data-panel="hidden"] .panel {
+  display: none;
 }
 
 .frames {
@@ -771,6 +800,10 @@ body {
   max-width: 440px;
   margin: 0;
   font-size: var(--text-sm);
+}
+
+.empty-state__text a {
+  color: var(--accent);
 }
 
 .empty-state__examples {

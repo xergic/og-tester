@@ -6,6 +6,11 @@ See how a link looks when shared on social and chat apps, before you ship it. Wo
 
 Official debuggers such as the Facebook Sharing Debugger or LinkedIn Post Inspector cannot reach your local dev server. OG Tester runs on your machine, fetches the page like a social crawler, and renders a close replica of the post on 14 services, in light and dark mode.
 
+Two ways to use it:
+
+- **Hosted:** check live, public sites in the browser. Nothing to install.
+- **Local:** clone and run it (see Quick start) to check `localhost` and private networks.
+
 ## Features
 
 - **14 previews:** Facebook, Messenger, X, Threads, LinkedIn, Pinterest, Bluesky, Mastodon, Slack, Discord, WhatsApp, iMessage, Telegram, and Google search.

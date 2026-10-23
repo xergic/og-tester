@@ -10,6 +10,7 @@ type ResolvedTheme = 'light' | 'dark'
 
 const THEME_KEY = 'og-tester:theme'
 const RECENT_KEY = 'og-tester:recent-urls'
+const PANEL_KEY = 'og-tester:panel-hidden'
 const MAX_RECENT = 10
 
 function required<T>(value: T | null, message: string): T {
@@ -30,6 +31,11 @@ const datalist = required(
 const panel = required(document.querySelector<HTMLElement>('#panel'), 'Missing #panel')
 const frames = required(document.querySelector<HTMLElement>('#frames'), 'Missing #frames')
 const themeInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="theme"]')]
+const app = required(document.querySelector<HTMLElement>('#app'), 'Missing #app')
+const panelToggle = required(
+  document.querySelector<HTMLButtonElement>('#panel-toggle'),
+  'Missing #panel-toggle',
+)
 
 if (isHosted) input.placeholder = 'https://example.com/'
 
@@ -104,6 +110,15 @@ async function submit(rawUrl: string): Promise<void> {
   update()
 }
 
+function setPanelHidden(hidden: boolean): void {
+  if (hidden) app.dataset.panel = 'hidden'
+  else delete app.dataset.panel
+  const label = hidden ? 'Show sidebar' : 'Hide sidebar'
+  panelToggle.setAttribute('aria-expanded', String(!hidden))
+  panelToggle.setAttribute('aria-label', label)
+  panelToggle.title = label
+}
+
 function updateThemeInputs(): void {
   for (const themeInput of themeInputs) themeInput.checked = themeInput.value === preference
 }
@@ -155,6 +170,13 @@ for (const themeInput of themeInputs) {
     if (value === 'light' || value === 'dark' || value === 'system') setPreference(value)
   })
 }
+
+setPanelHidden(localStorage.getItem(PANEL_KEY) === '1')
+panelToggle.addEventListener('click', () => {
+  const hidden = app.dataset.panel !== 'hidden'
+  setPanelHidden(hidden)
+  localStorage.setItem(PANEL_KEY, hidden ? '1' : '0')
+})
 
 form.addEventListener('submit', (event) => {
   event.preventDefault()

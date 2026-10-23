@@ -64,6 +64,14 @@ function emptyFramesState(): string {
       </p>
       ${
         isHosted
+          ? html`<p class="empty-state__text">
+              Need to check localhost?
+              <a href="https://github.com/xergic/og-tester#quick-start">Run OG Tester locally</a>.
+            </p>`
+          : null
+      }
+      ${
+        isHosted
           ? null
           : html`<div class="empty-state__examples">
               <span class="empty-state__examples-label">Try a fixture</span>
