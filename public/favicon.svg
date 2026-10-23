@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+  <title>OG Tester</title>
+  <rect width="20" height="20" rx="4.5" fill="#3457e8"/>
+  <rect x="4" y="4" width="5.5" height="5.5" rx="1.2" fill="#fff"/>
+  <rect x="4" y="12" width="12" height="1.8" rx="0.9" fill="#fff" opacity="0.85"/>
+  <rect x="4" y="15" width="7.5" height="1.8" rx="0.9" fill="#fff" opacity="0.65"/>
+</svg>
