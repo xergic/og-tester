@@ -1,10 +1,14 @@
 import type { Platform, Preview } from '../shared/types'
 import { brandIcon } from './brand-icons'
 import { html, raw, type SafeString } from './html'
-import { groups, platforms } from './platforms/index'
+import { groups } from './platforms/index'
 import type { AppState } from './state'
 
-const FIXTURES = ['full.html', 'small-image.html', 'long-text.html'] as const
+const FIXTURES = [
+  ['full.html', 'Full preview'],
+  ['small-image.html', 'Small image'],
+  ['long-text.html', 'Long text'],
+] as const
 
 function slug(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
@@ -17,7 +21,9 @@ function frame(pf: Platform, p: Preview): SafeString {
         ${brandIcon(pf.id)}
         ${pf.name}
       </div>
-      <div class="pf pf-${pf.id}" style="width:${pf.width}px">${raw(pf.render(p))}</div>
+      <div class="preview-viewport" style="--native-width:${pf.width}px">
+        <div class="pf pf-${pf.id}">${raw(pf.render(p))}</div>
+      </div>
     </div>
   `
 }
@@ -53,14 +59,30 @@ function frameGroups(visiblePlatforms: Platform[], p: Preview): SafeString {
 /** Set by the Cloudflare Worker, which cannot reach localhost and does not serve fixtures. */
 export const isHosted = document.documentElement.hasAttribute('data-hosted')
 
-function emptyFramesState(): string {
+function emptyFramesState(visible: Platform[]): string {
   return html`
     <div class="empty-state">
-      <div class="empty-state__frame" aria-hidden="true"></div>
-      <h2 class="empty-state__title">Previews will appear here</h2>
+      <div class="art" aria-hidden="true">
+        <div class="sheet sunset"></div>
+        <div class="sheet meadow"></div>
+        <div class="sheet mountain">
+          <svg viewBox="0 0 140 74">
+            <defs><linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#709aff"/><stop offset="1" stop-color="#e0edff"/>
+            </linearGradient></defs>
+            <rect width="140" height="74" fill="url(#sky)"/>
+            <circle cx="106" cy="24" r="13" fill="#fffbdc"/>
+            <path d="M0 56L26 32L55 57L95 37L140 64V74H0" fill="#7793f8"/>
+            <path d="M0 74L62 18L116 74Z" fill="#4266eb"/>
+            <path d="M62 18L56 38L75 74H116Z" fill="#314fc9"/>
+            <path d="M41 37L62 18L81 38L67 32L62 37L56 31Z" fill="#f4f8ff"/>
+            <path d="M0 46Q38 71 82 54T140 47V74H0" fill="#233da9"/>
+          </svg>
+        </div>
+      </div>
+      <h1 class="empty-state__title">Preview your links</h1>
       <p class="empty-state__text">
-        Paste a ${isHosted ? 'public URL' : 'URL (localhost works)'} into the field above and press
-        Fetch to see how it looks when shared across ${platforms.length} platforms.
+        See how your ${isHosted ? 'public ' : ''}URL looks across ${visible.length} ${visible.length === 1 ? 'platform' : 'platforms'} before you share it.
       </p>
       ${
         isHosted
@@ -74,10 +96,13 @@ function emptyFramesState(): string {
         isHosted
           ? null
           : html`<div class="empty-state__examples">
-              <span class="empty-state__examples-label">Try a fixture</span>
-              ${FIXTURES.map((name) => html`<button type="button" class="example-link" data-fixture="${name}">${name}</button>`)}
+              <span class="empty-state__examples-label">Try an example</span>
+              ${FIXTURES.map(([name, label]) => html`<button type="button" class="example-link" data-fixture="${name}">${label}</button>`)}
             </div>`
       }
+      <div class="platform-strip" role="list" aria-label="Supported platforms">
+        ${visible.map((pf) => html`<span role="listitem" title="${pf.name}" aria-label="${pf.name}">${brandIcon(pf.id)}</span>`)}
+      </div>
     </div>
   `.toString()
 }
@@ -107,7 +132,7 @@ function errorFramesState(message: string): string {
 export function renderFrames(state: AppState, visiblePlatforms: Platform[]): string {
   switch (state.kind) {
     case 'empty':
-      return emptyFramesState()
+      return emptyFramesState(visiblePlatforms)
     case 'loading':
       return framesSkeleton()
     case 'error':

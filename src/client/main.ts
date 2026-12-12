@@ -75,8 +75,14 @@ function renderRecentUrls(urls: string[]): void {
 }
 
 function update(): void {
+  app.dataset.state = state.kind
+  if (frames.contains(form)) document.querySelector('.theme-control')?.before(form)
   panel.innerHTML = renderPanel(state)
   frames.innerHTML = renderFrames(state, visiblePlatforms)
+  if (state.kind === 'empty') {
+    frames.querySelector('.empty-state__text')?.after(form)
+    input.focus({ preventScroll: true })
+  }
   applyTheme(resolveTheme(preference, media))
   fetchButton.disabled = state.kind === 'loading'
   fetchButton.classList.toggle('is-loading', state.kind === 'loading')
